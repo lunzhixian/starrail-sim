@@ -18,7 +18,7 @@
 
 ### Android APK
 
-下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk) 并安装（Android 7.0+，minSdk 24，约 65 KB，完全离线，无网络权限）。
+下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk) 并安装（Android 7.0+，minSdk 24，约 90 KB，完全离线，无网络权限）。
 
 ### 浏览器
 
