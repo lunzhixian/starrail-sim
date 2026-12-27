@@ -135,6 +135,7 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <button class="on" data-page="setup">配队设置</button>
     <button data-page="manual">亲自体验</button>
     <button data-page="result">一键模拟</button>
+    <button data-page="batch">批量多线程</button>
   </nav>
 </header>
 <main>
@@ -238,6 +239,40 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <div id="paneSyn" style="display:none"></div>
     <div id="paneLog" style="display:none"><pre id="logText"></pre></div>
     <div id="paneRaw" style="display:none"><pre id="rawText"></pre></div>
+  </div>
+</section>
+
+<!-- 批量多线程 -->
+<section class="page" id="page-batch">
+  <div class="card">
+    <h2>批量模拟 <small>Web Worker 多线程</small></h2>
+    <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:8px">
+      使用「配队设置」中当前队伍、敌人与模拟参数，随机种子从设定值起依次 +1；多个 Web Worker 并行计算，界面不卡顿。
+    </div>
+    <div class="row">
+      <div><label class="label">模拟场数（1–5000）</label><input id="bN" inputmode="numeric" value="200"></div>
+      <div><label class="label">线程数（留空=自动）</label><input id="bJobs" inputmode="numeric" placeholder="自动"></div>
+    </div>
+    <label style="font-size:12px;display:flex;align-items:center;gap:6px;margin:9px 0">
+      <input type="checkbox" id="bCrit" style="width:auto"> 随机暴击（每局按种子独立判定，适合蒙特卡洛）
+    </label>
+    <div class="row">
+      <button class="btn" id="bRun">⚡ 开始批量模拟</button>
+      <button class="btn2" id="bStop" style="flex:0 0 86px" disabled>停止</button>
+    </div>
+    <div class="err" id="bErr"></div>
+    <div id="bProg" style="display:none;margin-top:9px">
+      <div class="bar"><i id="bBar" style="width:0;background:linear-gradient(90deg,#6aa9ff,#8ee0b5);transition:none"></i></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="bProgTxt"></div>
+    </div>
+  </div>
+  <div class="card" id="bResCard" style="display:none">
+    <h2>汇总统计</h2>
+    <div id="bRes"></div>
+  </div>
+  <div class="card" id="bRunsCard" style="display:none">
+    <h2>单场明细 <small>按总伤害排序（前 20）</small></h2>
+    <div id="bRuns"></div>
   </div>
 </section>
 </main>

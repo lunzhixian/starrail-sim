@@ -13,13 +13,13 @@
 - **遗器与协同**：64 套遗器（4 件套 / 2+2 散搭 / 位面饰品 2 件套）、主词条与副词条预算、套装条件效果（`conditional`）与行迹加成（`trace_stats`）、7 类机制协同识别
 - **数据核实**：96 名角色白板与行迹按 BWIKI 核对；92 名角色的默认遗器配装与毕业面板按法拉拉攻略核实，4 名未收录角色使用默认配装；4.8 联动新角色艾莲 / 耀嘉音已补齐
 - **多端一致**：APK / 网页 / Windows exe / Linux 二进制共用同一份 JS 引擎与数据，Python 版 `sim.py` 与之一致（已做 96 角色 + 随机阵容回归）
-- **并行批量**：`--repeat N` / `--batch FILE` 配合 `--jobs N` 并行跑多场（Python 多进程、单文件版多 goroutine + 多 goja Runtime），适合蒙特卡洛、多配装 / 多阵容扫描
+- **并行批量**：命令行 `--repeat N` / `--batch FILE` 配合 `--jobs N` 并行跑多场（Python 多进程、单文件版多 goroutine + 多 goja Runtime）；App / 网页的「批量多线程」页用 Web Worker 线程池并行，适合蒙特卡洛、多配装 / 多阵容扫描
 - **强化学习环境**：`gym_env.py` 提供 Gymnasium 风格接口（每步 = 一名角色的一次行动决策），`train.py` 支持行为克隆 + REINFORCE 微调
 - **自定义数据**：任何角色、技能、敌人、遗器字段都可通过 JSON 覆盖，示例见 `custom_example.json`
 
 ## 快速开始
 
-### Android APK（v1.2.0）
+### Android APK（v1.2.1）
 
 下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk)（或到 [Releases](https://github.com/lunzhixian/starrail-sim/releases) 下载）并安装：Android 7.0+（minSdk 24，targetSdk 34），约 113 KB，完全离线，无网络权限。
 
@@ -102,10 +102,13 @@ python3 sim.py --batch batch_example.jsonl --json > out.json
 
 任务字段与命令行参数同名，均是可选（缺省沿用命令行参数或 `team.txt` 的默认队伍）：`team`（字符串或数组）、`enemy`、`cycles`、`hp`、`def`、`res`、`tough`、`weak`、`sp`、`level`、`seed`、`eidolon`、`lc`、`relic`、`relic_main`、`no_relic`、`roll_crit`、`log`、`tag`（标签）；`eidolon` / `lc` / `relic` / `relic_main` 支持 `["希儿=6"]` 数组或 `{"希儿": 6}` 对象写法。单场结果与逐条运行完全一致（相同 seed 下逐字节可复现）。
 
+**Android APK / 浏览器版**：在 App 或网页的「批量多线程」页填入场数（1–5000）与线程数（留空按 `navigator.hardwareConcurrency` 自动取 1–8），可选「随机暴击」，使用当前配队与模拟参数，种子从设定值起依次 +1。多个 Web Worker 并行计算并实时显示进度、汇总统计（胜率、平均 / 最高 / 最低总伤、平均轮次、每角色平均伤害）与 Top 20 单场明细，可随时停止。APK 的 `MainActivity` 通过 `shouldInterceptRequest` 把 assets 映射到虚拟 HTTPS 源（`https://appassets.androidplatform.net/`），从而绕开 `file://` 源下 Web Worker 被拦截的限制；桌面浏览器直接打开本地文件等无 Worker 环境会自动回退主线程分片执行。
+
 **实现方式**
 
 - **Python**：`--repeat` / `--batch` 由 `concurrent.futures.ProcessPoolExecutor` 调度多进程（默认 `process`），父进程预热数据缓存后 fork，子进程共享只读数据；`--executor thread` 走 `ThreadPoolExecutor`，因 GIL 纯 Python 计算不加速，可用于对比。
 - **单文件版（Go）**：`parallel.go` 用 worker goroutine 池（`runtime.NumCPU()` 为默认并行度），每个 worker 持有独立的 `goja.Runtime`（goja Runtime 非线程安全），一次初始化引擎后循环取任务；批量时放宽 GOGC 并跳过文本战报渲染以减少开销。
+- **App / 网页**：`app/assets/worker.js` 作为 Web Worker 入口（`importScripts` 载入 `data.js` 与 `engine.js`），主线程维护任务队列并复用固定数量的 Worker；批量时强制 `log: 'none'`、只回传精简 summary，避免日志序列化开销。
 
 **实测参考**（本机 5 vCPU、cgroup 配额 4 核；400 条随机任务 `--batch`，1 线程 vs 多线程的墙钟耗时）：
 
@@ -162,9 +165,9 @@ starrail_sim/
 │   ├── AndroidManifest.xml
 │   ├── res/values/strings.xml
 │   ├── src/.../MainActivity.java
-│   └── assets/            # 离线 Web 前端（index.html / app.js / engine.js / data.js）
+│   └── assets/            # 离线 Web 前端（index.html / app.js / engine.js / data.js / worker.js）
 └── dist/
-    ├── starrail-sim.apk             # 已签名安装包（v1.2.0）
+    ├── starrail-sim.apk             # 已签名安装包（v1.2.1）
     ├── starrail-sim-windows-x64.exe # Windows 单文件命令行版
     └── starrail-sim-linux-x64       # Linux 单文件命令行版
 ```
@@ -184,9 +187,9 @@ CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o d
 
 ## 已知限制
 
-- APK 已在桌面 Chromium 以 390×844 视口对包内前端资源完成交互测试（配队、2+2 遗器弹窗、面板编辑来源、手动战斗、一键模拟），并通过 `apksigner verify`、`aapt2 dump badging`、`zipalign -c 4` 校验；尚未在真实 Android 设备上安装验证。
+- APK 已在桌面 Chromium 以 390×844 视口对包内前端资源完成交互测试（配队、2+2 遗器弹窗、面板编辑来源、手动战斗、一键模拟、批量多线程），并通过 `apksigner verify`、`aapt2 dump badging`、`zipalign -c 4` 校验；尚未在真实 Android 设备上安装验证。
 - Windows exe 由 `GOOS=windows` 交叉编译并校验为 PE32+ 可执行文件，内嵌数据完整；尚未在真实 Windows 环境运行验证。
 - 除 7 名技能核实角色外，其余技能数值为估算；遗器有 43 套为折算近似，不代表游戏内真实结算。
-- 模拟为确定性近似（默认不掷暴击）；`--roll-crit` 的随机序列在 Python 与 JS 引擎中相互独立，同一 `--seed` 下两版结果不保证逐位一致。
+- 模拟为确定性近似（默认不掷暴击）；`--roll-crit` 使用与 JS 引擎相同的 mulberry32 随机序列（Python 版 `Mulberry32`），同一 `--seed` 下两版结果逐位一致。
 - 双引擎回归：96 名角色单人 + 40 组随机 4 人阵容（含星魂 / 光锥 / 遗器覆盖 / 多敌人）在 Python 与 JS 引擎下 `total_damage`、`result`、`cycles` 完全一致。
 - 未覆盖游戏内全部隐藏机制、命途效果与随机变量；结果仅供娱乐与研究参考。

@@ -9,7 +9,7 @@
 
 import argparse
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 import copy
 import json
 import math
@@ -198,12 +198,24 @@ class Unit:
 
 # ---------------------------------------------------------------- 战斗核心
 
+class Mulberry32:
+    """与 JS 引擎一致的伪随机数生成器（mulberry32），让 --roll-crit 跨引擎逐位可复现。"""
+    def __init__(self, seed: int):
+        self.a = int(seed or 0) & 0xFFFFFFFF
+
+    def random(self) -> float:
+        self.a = (self.a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = ((self.a ^ (self.a >> 15)) * (1 | self.a)) & 0xFFFFFFFF
+        t = (((t + ((t ^ (t >> 7)) * (61 | t))) & 0xFFFFFFFF) ^ t) & 0xFFFFFFFF
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0
+
+
 class Battle:
     def __init__(self, allies: List[Unit], enemies: List[Unit], opts: Dict[str, Any]):
         self.allies = allies
         self.enemies = enemies
         self.opts = opts
-        self.rng = random.Random(opts.get("seed", 42))
+        self.rng = Mulberry32(opts.get("seed", 42) or 42)
         self.clock = 0.0
         self.max_cycles = opts.get("cycles", 10)
         self.sp = opts.get("sp", 3)

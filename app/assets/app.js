@@ -575,11 +575,260 @@
       '可在「面板编辑」中查看每名角色的攻略来源与推荐光锥，也可自行填写面板与技能倍率覆盖。';
   }
 
+  // ---------------- 并行批量模拟（Web Worker 多线程） ----------------
+  let batchState = null;
+
+  function pickSummary(s) {
+    const chars = {};
+    const src = (s && s.characters) || {};
+    Object.keys(src).forEach(k => {
+      const c = src[k] || {};
+      chars[k] = { total: c.total || 0, share: c.share || 0 };
+    });
+    return {
+      result: s.result, cycles: s.cycles, av: s.av,
+      total_damage: s.total_damage, dps_per_cycle: s.dps_per_cycle,
+      break_events: s.break_events, ult_events: s.ult_events,
+      sp_spent: s.sp_spent, sp_gained: s.sp_gained,
+      enemies_left: (s.enemies_remaining || []).length,
+      characters: chars
+    };
+  }
+
+  function autoJobs() {
+    const cores = Number(navigator.hardwareConcurrency) || 4;
+    return Math.max(1, Math.min(8, cores));
+  }
+
+  function renderBatch(state, elapsed, cancelled) {
+    const idxs = [];
+    for (let i = 0; i < state.total; i++) if (state.results[i]) idxs.push(i);
+    const sec = Math.max(elapsed, 0.001);
+    $('bBar').style.width = (state.total ? state.done / state.total * 100 : 0) + '%';
+    $('bProgTxt').textContent = (cancelled ? '已停止：完成 ' : '完成：') + state.done + ' / ' + state.total +
+      ' 场' + (state.fail ? '（失败 ' + state.fail + ' 场）' : '') +
+      ' · 用时 ' + sec.toFixed(2) + ' s · ' + (state.done / sec).toFixed(0) + ' 场/秒 · ' +
+      (state.fallback ? '主线程顺序（回退）' : (state.usedWorkers || state.jobs) + ' 线程');
+    if (state.firstError) $('bErr').textContent = '部分任务失败：' + state.firstError;
+    if (!idxs.length) {
+      $('bResCard').style.display = 'none';
+      $('bRunsCard').style.display = 'none';
+      return;
+    }
+    const rs = idxs.map(i => state.results[i]);
+    const n = rs.length;
+    const sum = fn => rs.reduce((a, r) => a + (fn(r) || 0), 0);
+    const avgDmg = sum(r => r.total_damage) / n;
+    const dmgMax = Math.max.apply(null, rs.map(r => r.total_damage || 0));
+    const dmgMin = Math.min.apply(null, rs.map(r => r.total_damage || 0));
+    const avgCycles = sum(r => r.cycles) / n;
+    const avgDps = sum(r => r.dps_per_cycle) / n;
+    const wins = rs.filter(r => r.result === '胜利').length;
+    const loses = rs.filter(r => r.result === '失败').length;
+    const timeouts = rs.filter(r => r.result === '超时').length;
+
+    let html = '<div class="kpis">' + [
+      ['胜率', (wins / n * 100).toFixed(1) + '%'],
+      ['平均总伤', fmt(avgDmg)],
+      ['最高总伤', fmt(dmgMax)],
+      ['最低总伤', fmt(dmgMin)],
+      ['平均轮次', avgCycles.toFixed(2)],
+      ['平均 DPS', fmt(avgDps)]
+    ].map(x => '<div class="kpi"><div class="v">' + x[1] + '</div><div class="k">' + x[0] + '</div></div>').join('') +
+      '</div><div style="font-size:11px;color:var(--muted);margin:0 0 8px">胜利 ' + wins + ' 场 · 全灭 ' + loses +
+      ' 场 · 超时 ' + timeouts + ' 场 · 平均弱点击破 ' + (sum(r => r.break_events) / n).toFixed(2) +
+      ' 次 · 平均终结技 ' + (sum(r => r.ult_events) / n).toFixed(2) + ' 次</div>';
+
+    const names = Object.keys(rs[0].characters || {});
+    const avgByChar = {};
+    names.forEach(nm => {
+      avgByChar[nm] = rs.reduce((a, r) => a + (((r.characters || {})[nm] || {}).total || 0), 0) / n;
+    });
+    names.sort((a, b) => avgByChar[b] - avgByChar[a]);
+    html += '<label class="label">角色平均伤害（' + n + ' 场）</label>';
+    names.forEach(nm => {
+      const c = findChar(nm);
+      const share = avgDmg > 0 ? avgByChar[nm] / avgDmg * 100 : 0;
+      html += '<div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;font-size:11px">' +
+        '<span>' + elemDot(c.element) + ' ' + esc(nm) + '</span><span>' + fmt(avgByChar[nm]) +
+        ' <b style="color:var(--accent)">' + share.toFixed(1) + '%</b></span></div>' +
+        '<div class="bar"><i style="width:' + clampPct(share) + '%;background:' + col(c.element) + '"></i></div></div>';
+    });
+    $('bRes').innerHTML = html;
+
+    const rows = idxs.map(i => ({ i, r: state.results[i] }))
+      .sort((a, b) => (b.r.total_damage || 0) - (a.r.total_damage || 0)).slice(0, 20);
+    let rt = '<table><tr><th>#</th><th>种子</th><th>结果</th><th>轮次</th><th>总伤害</th></tr>';
+    rows.forEach(x => {
+      rt += '<tr><td>' + (x.i + 1) + '</td><td>' + (state.seedBase + x.i) + '</td><td>' + esc(x.r.result) +
+        '</td><td>' + (x.r.cycles || 0).toFixed(2) + '</td><td>' + fmt(x.r.total_damage) + '</td></tr>';
+    });
+    rt += '</table>';
+    $('bRuns').innerHTML = rt;
+    $('bResCard').style.display = 'block';
+    $('bRunsCard').style.display = 'block';
+  }
+
+  function startBatch() {
+    if (batchState && batchState.running) return;
+    $('bErr').textContent = '';
+    let cfg, total, jobs;
+    try {
+      cfg = readCfg();
+      total = Math.floor(Number($('bN').value));
+      if (!isFinite(total) || total < 1) throw new Error('模拟场数需为 >= 1 的整数');
+      if (total > 5000) throw new Error('单次最多 5000 场，请分批运行');
+      const jv = String($('bJobs').value || '').trim();
+      jobs = jv === '' ? autoJobs() : Math.floor(Number(jv));
+      if (!isFinite(jobs) || jobs < 1) throw new Error('线程数需为 >= 1 的整数');
+      jobs = Math.max(1, Math.min(16, jobs, total));
+    } catch (e) {
+      $('bErr').textContent = '启动失败：' + e.message;
+      return;
+    }
+    const crit = $('bCrit').checked;
+    const seedBase = Number(cfg.seed) || 42;
+    const taskCfg = i => Object.assign({}, cfg, { seed: seedBase + i, log: 'none', roll_crit: crit });
+    const token = { cancelled: false };
+    const state = batchState = {
+      token, total, done: 0, ok: 0, fail: 0, results: new Array(total),
+      t0: performance.now(), seedBase, jobs, workers: [], running: true,
+      finished: false, fallback: false, firstError: ''
+    };
+    $('bRun').disabled = true;
+    $('bStop').disabled = false;
+    $('bResCard').style.display = 'none';
+    $('bRunsCard').style.display = 'none';
+    $('bProg').style.display = 'block';
+    $('bBar').style.width = '0%';
+    $('bProgTxt').textContent = '准备中… 0 / ' + total + ' 场';
+    switchPage('batch');
+
+    const queue = [];
+    for (let i = 0; i < total; i++) queue.push(i);
+
+    const progress = () => {
+      if (!state.running) return;
+      const sec = (performance.now() - state.t0) / 1000;
+      $('bBar').style.width = (state.done / total * 100) + '%';
+      $('bProgTxt').textContent = '已完成 ' + state.done + ' / ' + total + ' 场（' +
+        Math.floor(state.done / total * 100) + '%） · ' + (state.usedWorkers || jobs) + ' 线程 · ' +
+        sec.toFixed(2) + ' s';
+    };
+    const finish = () => {
+      if (state.finished) return;
+      state.finished = true;
+      state.running = false;
+      const elapsed = (performance.now() - state.t0) / 1000;
+      state.workers.forEach(w => { try { w.terminate(); } catch (e) {} });
+      state.workers = [];
+      $('bRun').disabled = false;
+      $('bStop').disabled = true;
+      renderBatch(state, elapsed, token.cancelled);
+    };
+    state.finish = finish;
+
+    const record = (i, msg) => {
+      if (!state.running || state.results[i] !== undefined) return;
+      state.done++;
+      if (msg && msg.ok) { state.results[i] = msg.summary; state.ok++; }
+      else {
+        state.results[i] = null; state.fail++;
+        if (!state.firstError) state.firstError = (msg && msg.error) || '未知错误';
+      }
+      progress();
+      if (state.done >= total) finish();
+    };
+
+    // 无 Web Worker 环境（例如桌面浏览器直接打开 file://）时回退主线程分片执行
+    let localIdx = 0;
+    const localNext = () => {
+      if (!state.running) return;
+      if (localIdx >= total) { finish(); return; }
+      const i = localIdx++;
+      try {
+        const out = window.SRSim.simulate(taskCfg(i));
+        record(i, { ok: true, summary: pickSummary(out.summary) });
+      } catch (e) { record(i, { ok: false, error: String((e && e.message) || e) }); }
+      if (state.running && localIdx < total) setTimeout(localNext, 0);
+      else if (state.running) finish();
+    };
+    const fallback = reason => {
+      if (state.fallback || state.finished) return;
+      state.fallback = true;
+      state.workers.forEach(w => { try { w.terminate(); } catch (e) {} });
+      state.workers = [];
+      $('bProgTxt').textContent = 'Web Worker 不可用（' + reason + '），回退主线程顺序执行…';
+      setTimeout(localNext, 0);
+    };
+
+    const dispatch = w => {
+      if (token.cancelled || !state.running || !queue.length) return;
+      const i = queue.shift();
+      w._task = i;
+      try { w.postMessage({ type: 'run', id: i, cfg: taskCfg(i) }); }
+      catch (e) {
+        w._task = null;
+        record(i, { ok: false, error: String((e && e.message) || e) });
+        dispatch(w);
+      }
+    };
+    const spawn = () => {
+      let w;
+      try { w = new Worker('worker.js'); }
+      catch (e) { return { error: String((e && e.message) || e) }; }
+      w.onmessage = ev => {
+        if (!state.running) return;
+        const m = ev.data || {};
+        w._task = null;
+        record(m.id, m);
+        if (state.running && queue.length) dispatch(w);
+      };
+      w.onerror = ev => {
+        if (!state.running) return;
+        const why = (ev && ev.message) || 'Worker 脚本加载失败';
+        if (w._task !== null && w._task !== undefined) { queue.unshift(w._task); w._task = null; }
+        try { w.terminate(); } catch (e2) {}
+        state.workers = state.workers.filter(x => x !== w);
+        if (state.done === 0) { fallback(why); return; }
+        state.respawn = (state.respawn || 0) + 1;
+        if (state.respawn > 16) { fallback('Worker 反复出错'); return; }
+        if (queue.length) {
+          const r = spawn();
+          if (r && !r.error) { state.workers.push(r); dispatch(r); }
+          else fallback((r && r.error) || 'Web Worker 不可用');
+        } else if (state.done >= total) finish();
+      };
+      return w;
+    };
+
+    const created = [];
+    for (let k = 0; k < jobs; k++) {
+      const w = spawn();
+      if (!w || w.error) {
+        if (k === 0) fallback((w && w.error) || 'Web Worker 不可用');
+        break;
+      }
+      created.push(w);
+    }
+    if (!created.length) return;
+    state.workers = created;
+    state.usedWorkers = created.length;
+    created.forEach(w => dispatch(w));
+  }
+
   renderSlots(); renderPresets(); renderEnemies(); renderSrcInfo();
+  $('bRun').addEventListener('click', startBatch);
+  $('bStop').addEventListener('click', () => {
+    if (!batchState || !batchState.running) return;
+    batchState.token.cancelled = true;
+    batchState.finish();
+  });
   window.__SR_APP__ = {
-    run: runAuto, startManual, manualStep, switchPage, stopAuto,
+    run: runAuto, startManual, manualStep, switchPage, stopAuto, startBatch,
     getTeam: () => team, setTeam: t => { team = t.slice(); renderSlots(); },
     getReport: () => lastReport, getBattle: () => MB && MB.battle,
-    getCustomPanels: () => customPanels, openPanelPicker
+    getCustomPanels: () => customPanels, openPanelPicker,
+    getBatch: () => batchState
   };
 })();
