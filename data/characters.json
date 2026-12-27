@@ -1,7 +1,7 @@
 {
   "_meta": {
     "version": "2026-12 (v4.8 攻略参考)",
-    "count": 94,
+    "count": 96,
     "precision_note": "precision=reference 的角色技能机制与倍率按公开资料（BWIKI）建模；precision=approx 的角色为按命途/属性与公开机制搭建的参数化估算。所有角色均支持自定义 JSON 或应用内面板编辑逐字段覆盖。",
     "stat_keys": {
       "panel": [
@@ -42,8 +42,10 @@
       ]
     },
     "relics_note": "默认按 build_guide/default_relics（法拉拉攻略推荐）启用遗器套装与主副词条；trace_stats 为角色行迹加成（BWIKI「属性加成」），2x2 表示外圈 2+2 散搭。",
-    "verified_count": 90,
+    "verified_count": 92,
     "verified_names": [
+      "艾莲",
+      "耀嘉音",
       "希儿",
       "丹恒",
       "素裳",
@@ -135,7 +137,7 @@
       "绯英",
       "开拓者·欢愉"
     ],
-    "verification_note": "94 名角色：基础白板与行迹按 BWIKI 80 级数据核对；90 名角色的默认配装（外圈/内圈、主词条、副词条）与毕业面板按法拉拉《星穹铁道角色养成推荐》（b23.tv/00ZYLZd，攻略版本 4.7/4.8）设置，标记 verified=true（配装与面板已核实）；其中 7 名角色的技能倍率与机制按 BWIKI 逐项核实（skill_verified=true），其余 87 名技能倍率仍为参数化估算（precision=approx）。阿兰、卢卡、开拓者·毁灭、开拓者·存护 未被该攻略收录配装，verified=false，沿用默认推荐。遗器套装效果见 relics.json 的 precision/desc。",
+    "verification_note": "96 名角色：基础白板与行迹按 BWIKI 80 级数据核对；92 名角色的默认配装（外圈/内圈、主词条、副词条）与毕业面板按法拉拉《星穹铁道角色养成推荐》（b23.tv/00ZYLZd，攻略版本 4.7/4.8）设置，标记 verified=true（配装与面板已核实）；其中 7 名角色的技能倍率与机制按 BWIKI 逐项核实（skill_verified=true），其余 89 名技能倍率仍为参数化估算（precision=approx）。阿兰、卢卡、开拓者·毁灭、开拓者·存护 未被该攻略收录配装，verified=false，沿用默认推荐。遗器套装效果见 relics.json 的 precision/desc。",
     "build_source": "https://b23.tv/00ZYLZd",
     "skill_verified_count": 7,
     "skill_verified_names": [
@@ -148,6 +150,463 @@
       "忘归人"
     ],
     "updated": "2026-12-27"
+  },
+  "艾莲": {
+    "name": "艾莲",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "冰",
+    "hp": 1203,
+    "atk": 756,
+    "def": 533,
+    "spd": 101.0,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 240,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 4.0,
+      "hits": 1,
+      "tough": 20,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 4.0,
+      "hits": 1,
+      "tough": 20,
+      "target": "aoe",
+      "energy": 5,
+      "custom_id": "ailian_ult",
+      "mark_mul": 2.4
+    },
+    "enhanced_target": "blast",
+    "enhanced_no_sp": true,
+    "ai": "dps",
+    "desc": "冰/毁灭（4.8 联动·异界绝区零）。通过普攻/战技/终结技与【鲨牙布】积累【咬合力】，满足条件后以强化普攻【冰海潜游式】造成扩散伤害；战技使目标陷入【咬痕】（受到的普攻伤害提高 20%）；终结技群攻并对【咬痕】目标追加伤害；与耀嘉音同队触发【零号连线】。",
+    "mechs": [
+      {
+        "trigger": "on_battle_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "漫游模式（按2名队友提供增益折算）",
+        "stats": {
+          "crit_dmg": 1.28,
+          "dmg": 0.48
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999,
+        "note": "额外能力1：每名队友提供增益+64%暴伤（最多2名），2名时增伤48%"
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 3,
+        "max": 6,
+        "note": "额外能力2：战斗开始获得3点咬合力"
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "鲨牙布",
+        "mul": 6.0,
+        "sm_target": "single",
+        "tag": "鲨牙布",
+        "sm_trigger": "on_ally_action",
+        "per": 1,
+        "tough": 30,
+        "note": "初始200速度≈每50AV行动一次（本体每回合触发1次，另1次由回合开始追加折算）"
+      },
+      {
+        "trigger": "on_turn_start",
+        "kind": "follow_up",
+        "mul": 6.0,
+        "target": "single",
+        "tag": "鲨牙布",
+        "tough": 30,
+        "hits": 1,
+        "note": "折算鲨牙布约每50AV一次的第二段"
+      },
+      {
+        "trigger": "on_turn_start",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6,
+        "note": "额外能力3：鲨牙布攻击后+1咬合力（折算）"
+      },
+      {
+        "trigger": "on_basic",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "debuff",
+        "target": "target",
+        "name": "咬痕",
+        "stats": {
+          "basic_vuln": 0.2
+        },
+        "actions": 3,
+        "note": "战技：主目标陷入咬痕，受到的普攻伤害提高20%"
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "enhance_basic",
+        "val": 1,
+        "mul": 4.0,
+        "tough": 10,
+        "tag": "强化普攻·冰海潜游式",
+        "note": "咬合力足够时普攻替换为强化普攻（主目标4.0倍率，额外段省略）"
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "custom",
+        "id": "linghao_link"
+      },
+      {
+        "trigger": "on_ally_basic",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_ally_skill",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_ally_ult",
+        "kind": "charge",
+        "tag": "咬合力",
+        "val": 1,
+        "max": 6
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Ellen",
+      "鲨鱼妹",
+      "艾莲•乔"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "贪噬禁果的异端",
+      "2pc": "奇想蕉乐园",
+      "main": {
+        "body": "暴击率",
+        "boots": "攻击力%",
+        "orb": "属性增伤",
+        "rope": "攻击力%"
+      },
+      "substats": {
+        "crit_rate": 0.439,
+        "crit_dmg": 0.5,
+        "atk": 0.74762,
+        "spd": 8.0,
+        "break_eff": 0.2,
+        "hp": 0.25,
+        "def": 0.15,
+        "err": 0.0
+      }
+    },
+    "verified": true,
+    "skill_verified": false,
+    "trace_stats": {
+      "crit_rate": 0.187,
+      "elem_dmg_冰": 0.144
+    },
+    "base_source_url": "https://wiki.biligame.com/sr/艾莲",
+    "build_guide": {
+      "source": "https://b23.tv/00ZYLZd",
+      "title": "法拉拉的星穹铁道角色养成推荐",
+      "version": "攻略版本 4.8",
+      "role": "主C",
+      "build": "标准养成",
+      "plan": "贪噬禁果的异端4 + 奇想蕉乐园2",
+      "main_priority": {
+        "body": "暴击率",
+        "boots": "攻击力",
+        "orb": "冰球 > 攻击力",
+        "rope": "攻击力 > 充能效率"
+      },
+      "substat_priority": "暴击率2.25%/暴击伤害1.34%/大攻击0.66%",
+      "cone": "雨天请勿排班 > 黎明恰如此燃烧 > 比阳光更明亮的 > 所见即我 > 记一位星神的陨落|叠影5",
+      "panel_targets": [
+        {
+          "key": "暴击率",
+          "value": 100.0,
+          "note": ""
+        },
+        {
+          "key": "暴击伤害",
+          "value": 160.0,
+          "note": ""
+        },
+        {
+          "key": "攻击力",
+          "value": 3000.0,
+          "note": ""
+        }
+      ],
+      "panel_achieved": {
+        "spd": 109.0,
+        "crit_rate": 1.0,
+        "crit_dmg": 1.6,
+        "break_eff": 0.2,
+        "effect_hit": 0.0,
+        "atk": 2999.9985,
+        "def": 612.95,
+        "hp": 2385.0
+      },
+      "plan_notes": [
+        "外圈 4：贪噬禁果的异端 > 死水深潜的先驱\n内圈：奇想蕉乐园 > 繁星竞技场"
+      ],
+      "substat_note": "攻略毕业面板（默认不装备光锥）通过 default_relics.substats 折算达成；光锥与行迹加成并入副词条。"
+    },
+    "source_url": "https://b23.tv/00ZYLZd",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.8 设置。技能倍率与机制仍为参数化估算，可在面板编辑或自定义 JSON 中覆盖。"
+  },
+  "耀嘉音": {
+    "name": "耀嘉音",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "量子",
+    "hp": 1241,
+    "atk": 659,
+    "def": 460,
+    "spd": 104.0,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 240,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies"
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 20,
+      "target": "aoe",
+      "energy": 5
+    },
+    "enhanced_target": "aoe",
+    "ai": "support",
+    "desired_buffs": 2,
+    "desc": "量子/同谐（4.8 联动·异界绝区零）。战技提高全队攻击并使普攻强化为群攻【高歌，倾落华彩】；终结技展开结界令敌方全体易伤，并在队友普攻后追加量子伤害；天赋【切分音】提高全队普攻伤害与总体增伤；与艾莲同队触发【零号连线】，单独作战时终结技额外回能。",
+    "mechs": [
+      {
+        "trigger": "on_battle_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "切分音（按满层10层折算）",
+        "stats": {
+          "dmg": 0.4,
+          "basic_dmg": 0.5
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999,
+        "note": "天赋：每层+5%普攻伤害（最多10层），拥有切分音时全队增伤40%"
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "allies",
+        "name": "虹光为你闪耀",
+        "stats": {
+          "atk": 0.24,
+          "atk_flat": 300
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 3,
+        "note": "战技：全队攻击力提高（24%+300近似），持续3回合"
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "enhance_basic",
+        "val": 3,
+        "mul": 1.6,
+        "tough": 10,
+        "tag": "强化普攻·高歌，倾落华彩",
+        "note": "战技期间普攻强化为群攻1.6倍率"
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "debuff",
+        "target": "enemies",
+        "name": "安可曲·结界",
+        "stats": {
+          "vuln": 0.32
+        },
+        "actions": 4,
+        "note": "终结技结界：敌方全体受到伤害提高32%，持续4回合"
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "custom",
+        "id": "linghao_link"
+      },
+      {
+        "trigger": "on_ally_basic",
+        "kind": "follow_up",
+        "mul": 0.4,
+        "target": "single",
+        "tag": "安可曲·附加伤害",
+        "tough": 0,
+        "hits": 1,
+        "note": "我方普攻后附加 40% 耀嘉音攻击力伤害（结界期间，近似常驻）"
+      },
+      {
+        "trigger": "on_basic",
+        "kind": "energy",
+        "target": "self",
+        "val": 10,
+        "note": "鎏金乐章：施放高歌额外恢复10点能量（近似每次普攻）"
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Astra Yao",
+      "嘉音"
+    ],
+    "tags": [
+      "follow_up",
+      "support"
+    ],
+    "dynamic": [
+      {
+        "id": "atk_to_crit_dmg",
+        "gate": 2000,
+        "step": 200,
+        "per": 0.2,
+        "max": 2.0,
+        "name": "幻想音阶·攻击转暴伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "晨昏交界的翔鹰",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "能量恢复"
+      },
+      "substats": {
+        "crit_rate": 0.0,
+        "crit_dmg": 0.48,
+        "atk": 0.28,
+        "spd": 31.0,
+        "break_eff": 0.2,
+        "hp": 0.25,
+        "def": 0.15,
+        "err": 0.0
+      }
+    },
+    "verified": true,
+    "skill_verified": false,
+    "trace_stats": {
+      "elem_dmg_量子": 0.224,
+      "atk": 0.18,
+      "crit_rate": 0.5
+    },
+    "base_source_url": "https://wiki.biligame.com/sr/耀嘉音",
+    "build_guide": {
+      "source": "https://b23.tv/00ZYLZd",
+      "title": "法拉拉的星穹铁道角色养成推荐",
+      "version": "攻略版本 4.8",
+      "role": "辅助",
+      "build": "标准养成",
+      "plan": "晨昏交界的翔鹰4 + 生命的翁瓦克2",
+      "main_priority": {
+        "body": "攻击力",
+        "boots": "速度",
+        "orb": "攻击力",
+        "rope": "充能效率"
+      },
+      "substat_priority": "速度>暴击率>攻击力",
+      "cone": "闪亮如她 > 夜色流光溢彩 > 舞！舞！舞！|叠影5",
+      "panel_targets": [
+        {
+          "key": "速度",
+          "value": 160.0,
+          "note": ""
+        },
+        {
+          "key": "暴击率",
+          "value": 50.0,
+          "note": "50满暴击，很难堆，推荐随缘"
+        }
+      ],
+      "panel_achieved": {
+        "spd": 160.0,
+        "crit_rate": 0.55,
+        "crit_dmg": 0.98,
+        "break_eff": 0.2,
+        "effect_hit": 0.0,
+        "atk": 2254.28,
+        "def": 529.0,
+        "hp": 2432.5
+      },
+      "plan_notes": [
+        "外圈 4：晨昏交界的翔鹰 / 贪噬禁果的异端\n内圈：生命的翁瓦克\n艾莲配置比嘉音高时，推荐嘉音带风套，艾莲配置和嘉音差不多时，推荐嘉音带异端补伤害。\n辅助其他角色同理"
+      ],
+      "substat_note": "攻略毕业面板（默认不装备光锥）通过 default_relics.substats 折算达成；光锥与行迹加成并入副词条。"
+    },
+    "source_url": "https://b23.tv/00ZYLZd",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.8 设置。技能倍率与机制仍为参数化估算，可在面板编辑或自定义 JSON 中覆盖。"
   },
   "希儿": {
     "name": "希儿",
@@ -272,7 +731,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板931/640/363/115、能量上限120、普攻100%/削韧10、战技220%/削韧20、终结技425%/削韧30、再现增伤80%。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "atk": 0.28,
       "crit_dmg": 0.24,
@@ -3834,7 +4293,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板814/523/776/104、能量上限240、普攻100%/削韧10、战技200%/削韧20、强化普攻200%/削韧15、强化战技200%+0.2×击破特攻。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "break_eff": 0.373
     },
@@ -6810,7 +7269,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板1086/659/485/104、能量上限130、战技+32%增伤/+50%击破效率、终结技+25%全抗穿透、天赋队友+10%速度/全队+20%击破特攻。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "break_eff": 0.373,
       "def": 0.225
@@ -6998,7 +7457,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板1397/523/485/101、能量上限110、战技拉条50%+暴伤45%+24%自身暴伤、终结技回4点、天赋上限+2/每层6%增伤。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "hp": 0.28,
       "crit_dmg": 0.24
@@ -9089,7 +9548,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板1086/679/485/100、能量上限120、战技160%/扩散60%/削韧20+10×2、终结技80%全体+触电290%+引爆、天赋追击140%。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "atk": 0.28,
       "effect_hit": 0.18,
@@ -9442,7 +9901,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板1125/698/436/101、能量上限9点残梦、普攻100%、战技160%/扩散60%/削韧20/回1残梦、终结技主目标最高372%攻击力。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "atk": 0.28,
       "crit_dmg": 0.24,
@@ -10128,7 +10587,7 @@
     },
     "verified": true,
     "source_url": "https://b23.tv/00ZYLZd",
-    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。已按 BWIKI 核对：白板1125/582/557/102、能量上限130、战技给狐祈+30%击破特攻/减防18%、终结技200%全体、天赋超击破转化。",
+    "data_note": "已按 BWIKI 重校 80 级白板与行迹；配装/主词条/毕业面板按法拉拉《星穹铁道角色养成推荐》攻略版本 4.7 设置。技能倍率与机制按 BWIKI 逐项核实（见 skill_source_url）。",
     "trace_stats": {
       "break_eff": 0.24,
       "hp": 0.1

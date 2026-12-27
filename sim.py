@@ -9,7 +9,7 @@
 
 import argparse
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 import copy
 import json
 import math
@@ -312,6 +312,8 @@ class Battle:
         dyn_dmg, dyn_crit, dyn_red = dynamic_effects(atk_unit, target, self, tag, dot, is_super)
         dmg_pct = (atk_unit.stat_pct("dmg") + atk_unit.stat_pct("elem_dmg_" + element)
                    + atk_unit.elem_bonus.get(element, 0.0) + bonus + dyn_dmg)
+        if "普攻" in tag:
+            dmg_pct += atk_unit.stat_pct("basic_dmg")
         if is_break_dmg:
             dmg_pct = 0.0   # 击破伤害不吃增伤，吃击破特攻与击破易伤
         dmg_mul = max(0.0, 1.0 + dmg_pct)
@@ -333,6 +335,8 @@ class Battle:
         res_mul = max(0.05, 1.0 - res)
         # 易伤 / 受伤增加 / 减伤
         vuln = 1.0 + target.stat_pct("vuln")
+        if "普攻" in tag:
+            vuln += target.stat_pct("basic_vuln")
         taken = 1.0 + target.stat_pct("dmg_taken")
         if is_break_dmg:
             taken = 1.0 + target.stat_pct("break_vuln")
@@ -788,6 +792,39 @@ class Battle:
                 self.add_buff(caster, t, Buff("触电", caster.name, {}, kind="dot",
                     duration_actions=2, dot_mul=2.90, dot_element="雷", source_tag="终结技"))
                 self.apply_mechanic(caster, {"kind": "dot_detonate", "target": "target"}, [t])
+        elif cid == "ailian_ult":
+            # 艾莲终结技：群攻；对处于「咬痕」的敌人追加一段伤害
+            for t in self.alive_enemies():
+                self.apply_damage(caster, t, m.get("mul", 4.0), "终结技·欢迎来到冰河纪",
+                                  tough=m.get("tough", 20))
+                if t.alive() and any(b.active and b.name == "咬痕" for b in t.buffs):
+                    self.apply_damage(caster, t, m.get("mark_mul", 2.4),
+                                      "终结技·咬痕追加", tough=0, can_break=False)
+        elif cid == "linghao_link":
+            # 零号连线（艾莲 × 耀嘉音 同队连携）
+            allies = self.alive_allies()
+            ailian = next((a for a in allies if a.name == "艾莲"), None)
+            astra = next((a for a in allies if a.name == "耀嘉音"), None)
+            if caster.name == "耀嘉音":
+                if ailian is not None:
+                    for t in self.alive_enemies():
+                        self.apply_damage(astra, t, 1.6, "零号连线·高歌，倾落华彩", tough=10)
+                    for t in self.pick_target("single", ailian):
+                        self.apply_damage(ailian, t, 1.0, "零号连线·利齿修剪法", tough=10)
+                    for t in self.pick_target("blast", ailian):
+                        self.apply_damage(ailian, t, 4.0, "零号连线·冰海潜游式", tough=10)
+                    ailian.follow_count += 1
+                    self.log("  零号连线：耀嘉音 + 艾莲连携攻击", "brief")
+                else:
+                    caster.energy = min(caster.energy_max, caster.energy + 40.0)
+                    self.log("  耀嘉音单独作战：终结技额外恢复 40 点能量", "full")
+            elif caster.name == "艾莲" and astra is not None:
+                for t in self.pick_target("blast", caster):
+                    self.apply_damage(caster, t, 4.0, "零号连线·冰海潜游式", tough=10)
+                for t in self.pick_target("blast", astra):
+                    self.apply_damage(astra, t, 1.8, "零号连线·共舞，跃动轻音", tough=10)
+                astra.extra_actions += 1
+                self.log("  零号连线：艾莲 + 耀嘉音连携攻击，耀嘉音获得额外回合", "brief")
 
     # -------- 触发钩子
     def run_mechs(self, unit: Unit, trigger: str, **extra):
@@ -1073,7 +1110,7 @@ class Battle:
                                  "tough": tough, "target": mode}, tag)
         else:
             self.perform_hit(u, act, "普攻")
-        sp_gain = act.get("sp", 1)
+        sp_gain = 0 if (enhanced and u.data.get("enhanced_no_sp")) else act.get("sp", 1)
         before = self.sp
         self.sp = min(self.max_sp, self.sp + sp_gain)
         if self.sp > before:
@@ -1434,6 +1471,9 @@ def dynamic_effects(unit: Unit, target: Optional[Unit], battle: "Battle",
         elif rid == "per_dot_stack_cap":
             n = sum(b.stacks for b in target.buffs if b.active and b.kind == "dot") if target else 0
             dmg_bonus += v * min(n, r.get("max", 3))
+        elif rid == "atk_to_crit_dmg":
+            steps = int(max(0.0, unit.stat("atk") - r.get("gate", 2000.0)) // r.get("step", 200.0))
+            crit_bonus += min(r.get("max", 2.0), steps * r.get("per", 0.2))
     return dmg_bonus, crit_bonus, reduction
 
 

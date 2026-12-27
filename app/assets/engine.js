@@ -137,6 +137,9 @@
       } else if (id === 'per_dot_stack_cap') {
         const n = target ? target.buffs.filter(b => b.active && b.kind === 'dot').reduce((a, b) => a + b.stacks, 0) : 0;
         dmgBonus += v * Math.min(n, r.max !== undefined ? r.max : 3);
+      } else if (id === 'atk_to_crit_dmg') {
+        const steps = Math.floor(Math.max(0, unit.stat('atk') - (r.gate !== undefined ? r.gate : 2000)) / (r.step !== undefined ? r.step : 200));
+        critBonus += Math.min(r.max !== undefined ? r.max : 2.0, steps * (r.per !== undefined ? r.per : 0.2));
       }
     }
     return [dmgBonus, critBonus, reduction];
@@ -408,6 +411,7 @@
       const dyn = dynamicEffects(atkUnit, target, this, tag, dot, isSuper);
       let dmgPct = atkUnit.statPct('dmg') + atkUnit.statPct('elem_dmg_' + element) +
         (atkUnit.elem_bonus[element] || 0) + bonus + dyn[0];
+      if (tag.indexOf('普攻') >= 0) dmgPct += atkUnit.statPct('basic_dmg');
       if (isBreakDmg) dmgPct = 0;
       let critMul = 1.0;
       if (!dot && !isBreakDmg) {
@@ -419,7 +423,8 @@
       res -= atkUnit.statPct('res_pen');
       if (res < 0) res *= 0.5;
       const resMul = Math.max(0.05, 1 - res);
-      const vuln = 1 + target.statPct('vuln');
+      let vuln = 1 + target.statPct('vuln');
+      if (tag.indexOf('普攻') >= 0) vuln += target.statPct('basic_vuln');
       const taken = 1 + target.statPct(isBreakDmg ? 'break_vuln' : 'dmg_taken');
       let tgtRed = 0;
       if (target.side === 'ally') tgtRed = dynamicEffects(target, atkUnit, this, tag, false, false)[2];
@@ -785,6 +790,34 @@
           caster.follow_count += 1;
           this.log('  ' + caster.name + ' 触发「天击」全体追加攻击');
         }
+      } else if (id === 'ailian_ult') {
+        for (const t of es) {
+          this.applyDamage(caster, t, m.mul !== undefined ? m.mul : 4.0, '终结技·欢迎来到冰河纪', caster.element, { tough: m.tough !== undefined ? m.tough : 20 });
+          if (t.alive() && t.buffs.some(b => b.active && b.name === '咬痕')) {
+            this.applyDamage(caster, t, m.mark_mul !== undefined ? m.mark_mul : 2.4, '终结技·咬痕追加', caster.element, { tough: 0, can_break: false });
+          }
+        }
+      } else if (id === 'linghao_link') {
+        const allies = this.aliveAllies();
+        const ailian = allies.find(a => a.name === '艾莲');
+        const astra = allies.find(a => a.name === '耀嘉音');
+        if (caster.name === '耀嘉音') {
+          if (ailian) {
+            for (const t of es) this.applyDamage(astra, t, 1.6, '零号连线·高歌，倾落华彩', astra.element, { tough: 10 });
+            for (const t of this.pickTarget('single', ailian)) this.applyDamage(ailian, t, 1.0, '零号连线·利齿修剪法', ailian.element, { tough: 10 });
+            for (const t of this.pickTarget('blast', ailian)) this.applyDamage(ailian, t, 4.0, '零号连线·冰海潜游式', ailian.element, { tough: 10 });
+            ailian.follow_count += 1;
+            this.log('  零号连线：耀嘉音 + 艾莲连携攻击');
+          } else {
+            caster.energy = Math.min(caster.energy_max, caster.energy + 40.0);
+            this.log('  耀嘉音单独作战：终结技额外恢复 40 点能量', 'full');
+          }
+        } else if (caster.name === '艾莲' && astra) {
+          for (const t of this.pickTarget('blast', caster)) this.applyDamage(caster, t, 4.0, '零号连线·冰海潜游式', caster.element, { tough: 10 });
+          for (const t of this.pickTarget('blast', astra)) this.applyDamage(astra, t, 1.8, '零号连线·共舞，跃动轻音', astra.element, { tough: 10 });
+          astra.extra_actions += 1;
+          this.log('  零号连线：艾莲 + 耀嘉音连携攻击，耀嘉音获得额外回合');
+        }
       }
     }
 
@@ -882,7 +915,8 @@
         this.performHit(u, { mul, hits: act.hits || 1, tough, target: u.data.enhanced_target || 'single' }, u.enhanced_tag);
       } else this.performHit(u, act, '普攻');
       const before = this.sp;
-      this.sp = Math.min(this.max_sp, this.sp + (act.sp !== undefined ? act.sp : 1));
+      const spGain = (enhanced && u.data.enhanced_no_sp) ? 0 : (act.sp !== undefined ? act.sp : 1);
+      this.sp = Math.min(this.max_sp, this.sp + spGain);
       if (this.sp > before) this.sp_gained += this.sp - before;
       this.energyGain(u, act.energy !== undefined ? act.energy : 20);
       u.basic_count += 1;
