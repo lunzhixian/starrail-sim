@@ -1055,8 +1055,14 @@
         this.afterSkillLike(u, 'skill'); return;
       }
       const enhanced = u.enhanced_basic > 0;
-      if (enhanced) u.enhanced_basic -= 1;
-      this.castBasic(u, enhanced);
+      if (enhanced) {
+        u.enhanced_basic -= 1;
+        this.castBasic(u, true);
+        this.runMechs(u, 'on_basic');
+        this.afterSkillLike(u, 'basic');
+        return;
+      }
+      this.castBasic(u, false);
       this.runMechs(u, 'on_basic');
       for (const a of this.aliveAllies()) if (a !== u) this.runMechs(a, 'on_ally_basic', { caster: u });
       this.afterSkillLike(u, 'basic');

@@ -817,6 +817,839 @@
     created.forEach(w => dispatch(w));
   }
 
+  // ---------------- 策略训练（强化学习：BC 行为克隆 + REINFORCE） ----------------
+  const RL_ACTIONS = ['basic', 'skill', 'ult'];
+  const RL_KEY_MODELS = 'srsim.train.models.v1';
+  const RL_KEY_DRAFT = 'srsim.train.draft.v1';
+  const TR = { state: null, pool: null, delArm: '', delTimer: null };
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function autoTrainJobs() {
+    const cores = Number(navigator.hardwareConcurrency) || 4;
+    return Math.max(1, Math.min(4, cores - 1));
+  }
+  function yield0() { return new Promise(res => setTimeout(res, 0)); }
+  function loadModels() {
+    try {
+      const raw = localStorage.getItem(RL_KEY_MODELS);
+      const o = raw ? JSON.parse(raw) : {};
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+  function saveModels(models) {
+    try { localStorage.setItem(RL_KEY_MODELS, JSON.stringify(models)); return true; }
+    catch (e) {
+      $('tErr').textContent = '保存失败：本地存储空间不足或不可用（' + ((e && e.message) || e) + '）';
+      return false;
+    }
+  }
+  function removeDraft() {
+    try { localStorage.removeItem(RL_KEY_DRAFT); } catch (e) {}
+    TR.draft = null;
+    renderDraft();
+  }
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(RL_KEY_DRAFT);
+      TR.draft = raw ? JSON.parse(raw) : null;
+    } catch (e) { TR.draft = null; }
+    renderDraft();
+  }
+
+  // ---- 采样线程池：每个 Worker 独立加载引擎与数据，主线程汇总轨迹并更新网络 ----
+  function makePool(n) {
+    const slots = [];
+    for (let i = 0; i < n; i++) {
+      try {
+        const w = new Worker('train_worker.js');
+        slots.push({ w, dead: false });
+      } catch (e) { break; }
+    }
+    let seq = 1;
+    function postOne(slot, payload) {
+      return new Promise((resolve, reject) => {
+        const id = seq++;
+        const onMsg = ev => {
+          const m = ev.data || {};
+          if (m.jobId !== id) return;
+          cleanup();
+          if (m.ok) resolve(m.episodes); else reject(new Error(m.error || '采样失败'));
+        };
+        const onErr = ev => {
+          cleanup();
+          slot.dead = true;
+          try { slot.w.terminate(); } catch (e2) {}
+          reject(new Error((ev && ev.message) || 'Worker 出错'));
+        };
+        function cleanup() {
+          slot.w.removeEventListener('message', onMsg);
+          slot.w.removeEventListener('error', onErr);
+        }
+        slot.w.addEventListener('message', onMsg);
+        slot.w.addEventListener('error', onErr);
+        slot.w.postMessage(Object.assign({ type: 'job', jobId: id }, payload));
+      });
+    }
+    const pool = {
+      size: n,
+      slots: slots,
+      alive() { return slots.filter(s => !s.dead); },
+      dispose() { slots.forEach(s => { try { s.w.terminate(); } catch (e) {} }); slots.length = 0; },
+      async runJob(weights, cfg, seeds, mode) {
+        const live = slots.filter(s => !s.dead);
+        if (!live.length) return runInline(weights, cfg, seeds, mode);
+        const nchunk = Math.max(1, Math.min(live.length, seeds.length));
+        const chunks = [];
+        for (let i = 0; i < nchunk; i++) chunks.push([]);
+        for (let i = 0; i < seeds.length; i++) chunks[i % nchunk].push(seeds[i]);
+        const results = await Promise.all(chunks.map(async (chunk, idx) => {
+          if (!chunk.length) return [];
+          try {
+            return await postOne(live[idx], { weights: weights || null, cfg: cfg, seeds: chunk, mode: mode });
+          } catch (e) {
+            // 某个 Worker 异常时由主线程兜底，保证训练/评估不中断
+            return runInline(weights, cfg, chunk, mode);
+          }
+        }));
+        return [].concat.apply([], results);
+      }
+    };
+    return pool;
+  }
+
+  function runInline(weights, cfg, seeds, mode) {
+    const R = window.SRRL;
+    if (!R) throw new Error('rl.js 未加载');
+    const env = R.makeEnv(cfg);
+    const w = weights ? Float64Array.from(weights) : null;
+    const out = [];
+    for (let i = 0; i < seeds.length; i++) {
+      const seed = seeds[i];
+      if (mode === 'bc') out.push(R.rollout(env, null, { seed: seed, baseline: true, collect: true }));
+      else if (mode === 'rl') out.push(R.rollout(env, w, { seed: seed, deterministic: false, collect: true }));
+      else if (mode === 'eval_base') out.push(R.rollout(env, null, { seed: seed, baseline: true, deterministic: true, collect: false }));
+      else out.push(R.rollout(env, w, { seed: seed, deterministic: true, collect: false }));
+    }
+    return Promise.resolve(out);
+  }
+
+  function ensurePool() {
+    let n;
+    const raw = String($('tJobs').value || '').trim();
+    if (raw === '') n = autoTrainJobs();
+    else {
+      n = Math.floor(Number(raw));
+      if (!isFinite(n) || n < 1) throw new Error('线程数需为 >= 1 的整数');
+      n = Math.min(8, n);
+    }
+    if (TR.pool && TR.pool.size === n) return TR.pool;
+    // 训练进行中不重建线程池（避免打断正在采样的 Worker）
+    if (TR.pool && TR.state && TR.state.running) return TR.pool;
+    if (TR.pool) TR.pool.dispose();
+    TR.pool = makePool(n);
+    return TR.pool;
+  }
+
+  // ---- 训练状态与检查点 ----
+  function packArr(arr) { return Array.from(arr, v => Number(v.toPrecision(9))); }
+  function newTrainState(cfg, hyper) {
+    const R = window.SRRL;
+    return {
+      cfg: cfg, hyper: hyper,
+      weights: R.initWeights(hyper.seed),
+      adam: { m: new Float64Array(R.NPARAM), v: new Float64Array(R.NPARAM), t: 0 },
+      grad: new Float64Array(R.NPARAM),
+      scratch: R.makeScratch(),
+      bcDone: false, bcPct: 0, bcSamples: 0,
+      episodesDone: 0, nextEval: hyper.evalEvery || 100,
+      history: [], lastEval: null, lastBatch: null,
+      phase: 'idle', running: false, paused: false, stop: false, loaded: false,
+      waiters: [], elapsed: 0, t0: 0, sessionStart: 0, threads: 0,
+      createdAt: Date.now(), name: ''
+    };
+  }
+  function stateFromCheckpoint(ck) {
+    const R = window.SRRL;
+    if (!ck || !ck.weights || !ck.cfg) throw new Error('模型数据不完整');
+    if (ck.weights.length !== R.NPARAM) throw new Error('模型权重维度不符（需要 ' + R.NPARAM + ' 个参数）');
+    const hyper = Object.assign({
+      episodes: 600, bcEpisodes: 40, batch: 16, evalEvery: 100, evalN: 10,
+      lr: 0.0003, entropy: 0.01, gamma: 0.99, seed: 42
+    }, ck.hyper || {});
+    if (ck.cfg.seed !== undefined && ck.hyper === undefined) hyper.seed = Number(ck.cfg.seed) || 42;
+    const state = newTrainState(JSON.parse(JSON.stringify(ck.cfg)), hyper);
+    state.weights = Float64Array.from(ck.weights);
+    const ad = ck.adam || {};
+    if (ad.m && ad.v && ad.m.length === R.NPARAM && ad.v.length === R.NPARAM) {
+      state.adam = { m: Float64Array.from(ad.m), v: Float64Array.from(ad.v), t: Number(ad.t) || 0 };
+    }
+    const pg = ck.progress || {};
+    state.bcDone = !!pg.bcDone;
+    state.episodesDone = Number(pg.episodesDone) || 0;
+    if (!state.bcDone) {
+      // BC 预热未完成：从初始权重重新预热（预热很快）
+      state.weights = R.initWeights(hyper.seed);
+      state.adam = { m: new Float64Array(R.NPARAM), v: new Float64Array(R.NPARAM), t: 0 };
+      state.episodesDone = 0;
+    }
+    state.history = Array.isArray(ck.history) ? ck.history.slice(-60) : [];
+    state.lastEval = ck.lastEval || null;
+    state.nextEval = state.episodesDone + (hyper.evalEvery || 100);
+    state.loaded = true;
+    state.name = ck.name || '';
+    state.createdAt = ck.createdAt || Date.now();
+    return state;
+  }
+  function makeCheckpoint(state) {
+    return {
+      v: 1,
+      name: state.name || '',
+      createdAt: state.createdAt || Date.now(),
+      savedAt: Date.now(),
+      cfg: state.cfg,
+      hyper: state.hyper,
+      progress: { bcDone: !!state.bcDone, episodesDone: state.episodesDone || 0 },
+      weights: packArr(state.weights),
+      adam: { m: packArr(state.adam.m), v: packArr(state.adam.v), t: state.adam.t },
+      lastEval: state.lastEval || null,
+      history: (state.history || []).slice(-60)
+    };
+  }
+  function saveDraft(state) {
+    try {
+      localStorage.setItem(RL_KEY_DRAFT, JSON.stringify(makeCheckpoint(state)));
+      TR.draft = null;
+      try { TR.draft = JSON.parse(localStorage.getItem(RL_KEY_DRAFT) || 'null'); } catch (e2) {}
+    } catch (e) {}
+  }
+
+  function stopClock(state) {
+    if (state.t0) { state.elapsed += performance.now() - state.t0; state.t0 = 0; }
+  }
+  function activeMs(state) {
+    return state.elapsed + (state.t0 ? performance.now() - state.t0 : 0);
+  }
+  function pauseGate(state) {
+    if (!state.paused || state.stop) return Promise.resolve();
+    return new Promise(res => state.waiters.push(res));
+  }
+  function wakeTrain(state) {
+    const ws = state.waiters;
+    state.waiters = [];
+    ws.forEach(f => f());
+  }
+  function threadsText(state) {
+    const alive = TR.pool ? TR.pool.alive().length : 0;
+    return alive > 0 ? alive + ' 线程' : '主线程';
+  }
+
+  // ---- 训练超参 ----
+  function readTrainHyper() {
+    const intv = (id, name, min, max) => {
+      const v = Math.floor(Number($(id).value));
+      if (!isFinite(v) || v < min || v > max) throw new Error(name + ' 需为 ' + min + '–' + max + ' 的整数');
+      return v;
+    };
+    const numv = (id, name, min, max) => {
+      const v = Number($(id).value);
+      if (!isFinite(v) || v < min || v > max) throw new Error(name + ' 需在 ' + min + '–' + max + ' 之间');
+      return v;
+    };
+    return {
+      episodes: intv('tN', '训练局数', 1, 100000),
+      bcEpisodes: intv('tBC', '预热局数', 0, 2000),
+      batch: intv('tBatch', '批大小', 1, 256),
+      evalEvery: intv('tEvalEvery', '评估间隔', 1, 100000),
+      evalN: intv('tEvalN', '评估局数', 1, 100),
+      lr: numv('tLR', '学习率', 0.000001, 1),
+      entropy: numv('tEnt', '熵系数', 0, 1)
+    };
+  }
+  function fillTrainForm(hyper) {
+    $('tN').value = hyper.episodes || 600;
+    $('tBC').value = hyper.bcEpisodes !== undefined ? hyper.bcEpisodes : 40;
+    $('tBatch').value = hyper.batch || 16;
+    $('tEvalEvery').value = hyper.evalEvery || 100;
+    $('tEvalN').value = hyper.evalN || 10;
+    $('tLR').value = hyper.lr || 0.0003;
+    $('tEnt').value = hyper.entropy !== undefined ? hyper.entropy : 0.01;
+  }
+  function updateTrainButtons() {
+    const st = TR.state;
+    const running = !!(st && st.running);
+    const paused = running && st.paused;
+    $('tStart').disabled = running;
+    $('tPause').disabled = !running || paused;
+    $('tResume').disabled = !(paused || (st && !running && st.loaded));
+    $('tStop').disabled = !running;
+    $('tSave').disabled = !st || (running && !st.bcDone);
+  }
+
+  function renderTrainProgress(state, note) {
+    if (!state) return;
+    $('tProg').style.display = 'block';
+    const H = state.hyper || {};
+    const total = Math.max(1, H.episodes || 1);
+    const sec = activeMs(state) / 1000;
+    let pct, text;
+    if (state.phase === 'bc' && !state.bcDone) {
+      pct = Math.min(9, (state.bcPct || 0) * 9);
+      text = (note || 'BC 预热') + ' · 样本 ' + (state.bcSamples || 0) + ' · ' + threadsText(state) + ' · 用时 ' + sec.toFixed(2) + ' s';
+    } else {
+      pct = 9 + 91 * Math.min(1, (state.episodesDone || 0) / total);
+      const done = Math.max(0, state.episodesDone - (state.sessionStart || 0));
+      const sp = sec > 0.05 ? (done / sec).toFixed(0) : '0';
+      text = (note || '') + ' ' + (state.episodesDone || 0) + ' / ' + total + ' 局 · 批 ' + (H.batch || 16) + ' · ' +
+        threadsText(state) + ' · 用时 ' + sec.toFixed(2) + ' s · ' + sp + ' 局/秒';
+      if (state.lastBatch) {
+        text += ' · 近批奖励 ' + state.lastBatch.reward.toFixed(2) + ' · 胜率 ' + (state.lastBatch.win * 100).toFixed(0) + '%';
+      }
+    }
+    const prefix = state.paused ? '已暂停 · ' : (state.phase === 'done' ? '训练完成 · ' : (state.phase === 'stopped' ? '已停止 · ' : ''));
+    $('tBar').style.width = pct.toFixed(1) + '%';
+    $('tProgTxt').textContent = prefix + text;
+  }
+
+  function renderEvalCard(ev, title, history) {
+    $('tEvalCard').style.display = 'block';
+    if (title) $('tEvalTitle').textContent = title;
+    const b = ev.baseline, p = ev.policy;
+    const cell = (v, k) => '<div class="evc"><span>' + k + '</span><b>' + v + '</b></div>';
+    $('tEval').innerHTML =
+      '<div style="font-size:11px;color:var(--muted)">基线（内置启发式）</div>' +
+      '<div class="evrow">' + cell((b.win * 100).toFixed(0) + '%', '胜率') + cell(b.cycles.toFixed(2), '平均轮次') +
+      cell(b.win_cycles.toFixed(2), '通关轮次') + cell(fmt(b.damage), '平均总伤') + cell(b.reward.toFixed(2), '平均奖励') + '</div>' +
+      '<div style="font-size:11px;color:var(--accent);margin-top:7px">训练策略（确定性）</div>' +
+      '<div class="evrow">' + cell((p.win * 100).toFixed(0) + '%', '胜率') + cell(p.cycles.toFixed(2), '平均轮次') +
+      cell(p.win_cycles.toFixed(2), '通关轮次') + cell(fmt(p.damage), '平均总伤') + cell(p.reward.toFixed(2), '平均奖励') + '</div>';
+    const hist = history || [];
+    if (hist.length) {
+      let h = '<label class="label">评估历史</label><table><tr><th>阶段</th><th>局数</th><th>策略奖励</th><th>基线奖励</th><th>胜率</th><th>轮次</th></tr>';
+      for (const r of hist.slice(-8).reverse()) {
+        h += '<tr><td>' + esc(r.tag) + '</td><td>' + r.ep + '</td><td>' + Number(r.policy.reward).toFixed(2) + '</td><td>' +
+          Number(r.baseline.reward).toFixed(2) + '</td><td>' + (Number(r.policy.win) * 100).toFixed(0) + '%</td><td>' +
+          Number(r.policy.cycles).toFixed(2) + '</td></tr>';
+      }
+      h += '</table>';
+      $('tHist').innerHTML = h;
+    } else $('tHist').innerHTML = '';
+  }
+
+  function aggregateEval(base, pol, cfg) {
+    const agg = eps => {
+      const n = Math.max(1, eps.length);
+      const mean = fn => eps.reduce((a, e) => a + fn(e), 0) / n;
+      const wins = eps.filter(e => e.win > 0);
+      return {
+        win: mean(e => e.win),
+        cycles: mean(e => e.cycles),
+        win_cycles: wins.length ? wins.reduce((a, e) => a + e.cycles, 0) / wins.length : (Number(cfg.cycles) || 10),
+        damage: mean(e => e.damage),
+        reward: mean(e => e.reward)
+      };
+    };
+    return { baseline: agg(base), policy: agg(pol) };
+  }
+
+  async function evalPhase(state, tag) {
+    const n = Math.max(1, state.hyper.evalN || 10);
+    const seeds = [];
+    for (let i = 0; i < n; i++) seeds.push(9000 + i);
+    const base = await TR.pool.runJob(null, state.cfg, seeds, 'eval_base');
+    const pol = await TR.pool.runJob(state.weights, state.cfg, seeds, 'eval_policy');
+    const ev = aggregateEval(base, pol, state.cfg);
+    state.lastEval = ev;
+    state.history.push({ tag: tag, ep: state.episodesDone, baseline: ev.baseline, policy: ev.policy });
+    if (state.history.length > 200) state.history.splice(0, state.history.length - 200);
+    renderEvalCard(ev, '最近评估（' + tag + ' · ' + state.episodesDone + ' 局）', state.history);
+    return ev;
+  }
+
+  // ---- 行为克隆预热 ----
+  async function bcPhase(state) {
+    const R = window.SRRL;
+    const H = state.hyper;
+    const totalBc = H.bcEpisodes || 0;
+    if (totalBc <= 0) { state.bcPct = 1; return; }
+    const samples = [];
+    const chunk = 8;
+    for (let i = 0; i < totalBc; i += chunk) {
+      await pauseGate(state);
+      if (state.stop) return;
+      const seeds = [];
+      for (let k = i; k < Math.min(totalBc, i + chunk); k++) seeds.push(H.seed + 1000 + k);
+      state.bcPct = 0.3 * (Math.min(totalBc, i + chunk) / totalBc);
+      renderTrainProgress(state, 'BC 预热采样 ' + Math.min(totalBc, i + chunk) + '/' + totalBc);
+      const eps = await TR.pool.runJob(null, state.cfg, seeds, 'bc');
+      for (const ep of eps) for (const stp of (ep.traj || [])) samples.push(stp);
+    }
+    const n = samples.length;
+    state.bcSamples = n;
+    if (!n) { state.bcPct = 1; return; }
+    const epochs = 12, mb = 128;
+    const rng = R.mulberry32((H.seed + 7777) >>> 0);
+    const order = new Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    for (let ep = 0; ep < epochs; ep++) {
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = order[i]; order[i] = order[j]; order[j] = t;
+      }
+      for (let off = 0; off < n; off += mb) {
+        await pauseGate(state);
+        if (state.stop) return;
+        const end = Math.min(n, off + mb);
+        const inv = 1 / (end - off);
+        const grad = state.grad;
+        grad.fill(0);
+        for (let q = off; q < end; q++) {
+          const stp = samples[order[q]];
+          R.addCEGrad(state.weights, grad, stp.o, stp.m, stp.a, inv, state.scratch);
+        }
+        R.adamStep(state.weights, grad, state.adam, H.lr, 0);
+      }
+      state.bcPct = 0.3 + 0.7 * (ep + 1) / epochs;
+      renderTrainProgress(state, 'BC 预热训练 epoch ' + (ep + 1) + '/' + epochs);
+      await yield0();
+    }
+  }
+
+  // ---- REINFORCE 批量更新 ----
+  function applyPolicyStep(state, eps) {
+    const R = window.SRRL;
+    const gamma = state.hyper.gamma !== undefined ? state.hyper.gamma : 0.99;
+    const items = [];
+    for (const ep of eps) {
+      const tr = ep.traj || [];
+      const G = new Array(tr.length);
+      let g = 0;
+      for (let t = tr.length - 1; t >= 0; t--) { g = tr[t].r + gamma * g; G[t] = g; }
+      for (let t = 0; t < tr.length; t++) items.push({ o: tr[t].o, m: tr[t].m, a: tr[t].a, adv: G[t] });
+    }
+    const T = items.length;
+    if (!T) return;
+    let mean = 0;
+    for (const it of items) mean += it.adv;
+    mean /= T;
+    let va = 0;
+    for (const it of items) va += (it.adv - mean) * (it.adv - mean);
+    va /= T;
+    const std = Math.sqrt(va);
+    const grad = state.grad;
+    grad.fill(0);
+    const advW = 1 / (T * (std + 1e-6));
+    const entW = state.hyper.entropy / T;
+    for (const it of items) {
+      R.addPolicyGrad(state.weights, grad, it.o, it.m, it.a, (it.adv - mean) * advW, entW, state.scratch);
+    }
+    R.adamStep(state.weights, grad, state.adam, state.hyper.lr, 1.0);
+  }
+
+  async function runTrain(state) {
+    state.running = true;
+    state.paused = false;
+    state.stop = false;
+    state.loaded = false;
+    state.elapsed = 0;
+    state.sessionStart = state.episodesDone || 0;
+    state.t0 = performance.now();
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '';
+    updateTrainButtons();
+    try {
+      await ensurePool();
+      if (state.phase === 'idle' || state.phase === 'stopped') state.phase = 'init';
+      renderTrainProgress(state, '准备中');
+      if (!state.bcDone && state.hyper.bcEpisodes > 0) {
+        state.phase = 'bc';
+        await bcPhase(state);
+        if (state.stop) { saveDraft(state); finishTrainStop(state); return; }
+        state.bcDone = true;
+        await evalPhase(state, 'BC后');
+        saveDraft(state);
+      }
+      state.phase = 'rl';
+      while (state.episodesDone < state.hyper.episodes) {
+        await pauseGate(state);
+        if (state.stop) break;
+        const remain = state.hyper.episodes - state.episodesDone;
+        const batch = Math.max(1, Math.min(state.hyper.batch || 16, remain));
+        const seeds = [];
+        for (let k = 0; k < batch; k++) seeds.push(state.hyper.seed + 100000 + state.episodesDone + k);
+        state.threads = TR.pool ? TR.pool.alive().length : 0;
+        renderTrainProgress(state, '采样中');
+        const eps = await TR.pool.runJob(state.weights, state.cfg, seeds, 'rl');
+        if (state.stop) break;
+        applyPolicyStep(state, eps);
+        state.episodesDone += batch;
+        state.lastBatch = {
+          reward: eps.reduce((a, e) => a + e.reward, 0) / eps.length,
+          win: eps.reduce((a, e) => a + e.win, 0) / eps.length,
+          cycles: eps.reduce((a, e) => a + e.cycles, 0) / eps.length
+        };
+        if (state.episodesDone >= state.nextEval || state.episodesDone >= state.hyper.episodes) {
+          state.nextEval = state.episodesDone + (state.hyper.evalEvery || 100);
+          renderTrainProgress(state, '评估中');
+          await evalPhase(state, 'RL');
+          saveDraft(state);
+        }
+        renderTrainProgress(state);
+        await yield0();
+      }
+      if (state.stop) { saveDraft(state); finishTrainStop(state); return; }
+      state.phase = 'done';
+      state.running = false;
+      stopClock(state);
+      autoSaveFinished(state);
+      renderTrainProgress(state);
+      updateTrainButtons();
+    } catch (e) {
+      state.running = false;
+      state.phase = 'stopped';
+      stopClock(state);
+      $('tErr').textContent = '训练失败：' + ((e && e.message) || e);
+      renderTrainProgress(state);
+      updateTrainButtons();
+    }
+  }
+
+  function finishTrainStop(state) {
+    state.running = false;
+    state.paused = false;
+    state.phase = 'stopped';
+    state.loaded = true;
+    stopClock(state);
+    updateTrainButtons();
+    renderTrainProgress(state, '进度已存为草稿');
+    loadDraft();
+  }
+
+  function startTrainFromScratch() {
+    if (TR.state && TR.state.running) return;
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '';
+    let st;
+    try {
+      const cfg = JSON.parse(JSON.stringify(readCfg()));
+      cfg.log = 'none';
+      const h = readTrainHyper();
+      h.gamma = 0.99;
+      h.seed = Number(cfg.seed) || 42;
+      st = newTrainState(cfg, h);
+      ensurePool();
+    } catch (e) {
+      $('tErr').textContent = '无法开始训练：' + e.message;
+      return;
+    }
+    TR.state = st;
+    runTrain(st);
+  }
+
+  function pauseTrain() {
+    const st = TR.state;
+    if (!st || !st.running || st.paused) return;
+    st.paused = true;
+    stopClock(st);
+    saveDraft(st);
+    loadDraft();
+    updateTrainButtons();
+    renderTrainProgress(st);
+    $('tMsg').textContent = '已暂停并保存草稿，可随时点「继续」恢复训练。';
+  }
+
+  function resumeTrain() {
+    const st = TR.state;
+    if (!st) return;
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '';
+    const applyForm = () => {
+      const h = readTrainHyper();
+      const H = st.hyper;
+      if (st.bcDone) {
+        H.episodes = Math.max(h.episodes, st.episodesDone);
+        H.batch = h.batch;
+        H.evalEvery = h.evalEvery;
+        H.evalN = h.evalN;
+        H.lr = h.lr;
+        H.entropy = h.entropy;
+      } else {
+        H.bcEpisodes = h.bcEpisodes;
+        H.batch = h.batch;
+        H.evalEvery = h.evalEvery;
+        H.evalN = h.evalN;
+        H.lr = h.lr;
+        H.entropy = h.entropy;
+      }
+    };
+    try { applyForm(); ensurePool(); }
+    catch (e) { $('tErr').textContent = '继续失败：' + e.message; return; }
+    if (st.running && st.paused) {
+      st.paused = false;
+      st.t0 = performance.now();
+      wakeTrain(st);
+      updateTrainButtons();
+      renderTrainProgress(st);
+      return;
+    }
+    if (!st.running && st.loaded) {
+      if (st.bcDone && st.episodesDone >= st.hyper.episodes) {
+        $('tErr').textContent = '该模型已完成当前训练局数（' + st.episodesDone + ' 局），请把「训练局数」调大后再继续';
+        return;
+      }
+      st.loaded = false;
+      st.nextEval = st.episodesDone + (st.hyper.evalEvery || 100);
+      runTrain(st);
+    }
+  }
+
+  function stopTrain() {
+    const st = TR.state;
+    if (!st || !st.running) return;
+    st.stop = true;
+    st.paused = false;
+    wakeTrain(st);
+    $('tMsg').textContent = '正在停止…';
+  }
+
+  function autoModelName(st) {
+    const team = (st.cfg.team || []).join('/');
+    return team + ' vs ' + (st.cfg.enemy || '') + ' · ' + (st.episodesDone || 0) + '局';
+  }
+
+  function saveCurrentModel() {
+    const st = TR.state;
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '';
+    if (!st) { $('tErr').textContent = '还没有模型：请先开始训练，或从模型列表点「继续训练」载入'; return; }
+    if (st.running && !st.bcDone) { $('tErr').textContent = 'BC 预热尚未完成，请稍候再保存'; return; }
+    const models = loadModels();
+    const base = ($('tName').value || '').trim() || autoModelName(st);
+    let key = base, i = 2;
+    while (models[key]) key = base + ' (' + (i++) + ')';
+    st.name = key;
+    models[key] = makeCheckpoint(st);
+    if (!saveModels(models)) return;
+    $('tName').value = '';
+    renderModelList();
+    $('tMsg').textContent = '已保存模型「' + key + '」到本机。';
+  }
+
+  function autoSaveFinished(state) {
+    const models = loadModels();
+    let key = state.name && models[state.name] ? state.name : '';
+    if (!key) {
+      const base = '完成 ' + (state.cfg.team || []).join('/') + ' vs ' + (state.cfg.enemy || '');
+      key = base;
+      let i = 2;
+      while (models[key]) key = base + ' (' + (i++) + ')';
+    }
+    state.name = key;
+    models[key] = makeCheckpoint(state);
+    if (saveModels(models)) {
+      removeDraft();
+      renderModelList();
+      $('tMsg').textContent = '训练完成，已自动保存为模型「' + key + '」。';
+    } else {
+      saveDraft(state);
+    }
+  }
+
+  function renderModelList() {
+    const models = loadModels();
+    const keys = Object.keys(models);
+    if (!keys.length) {
+      $('tModels').innerHTML = '<div style="font-size:11px;color:var(--muted);line-height:1.7">还没有保存的模型。训练中或结束后点「保存当前模型」即可存到本机，之后可继续训练、评估或查看策略战报。</div>';
+      return;
+    }
+    keys.sort((a, b) => (models[b].savedAt || 0) - (models[a].savedAt || 0));
+    let html = '';
+    for (const k of keys) {
+      const ck = models[k];
+      const ev = ck.lastEval && ck.lastEval.policy;
+      const pg = ck.progress || {};
+      const armed = TR.delArm === k;
+      html += '<div class="modelrow">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline">' +
+        '<b style="font-size:12.5px;word-break:break-all">' + esc(k) + '</b>' +
+        '<span class="tag2">' + (pg.episodesDone || 0) + '/' + ((ck.hyper || {}).episodes || '?') + ' 局</span></div>' +
+        '<div class="cd">' + esc((ck.cfg.team || []).join(' / ')) + ' vs ' + esc(ck.cfg.enemy || '') + '</div>' +
+        '<div class="cd">' + fmtTime(ck.savedAt) +
+        (ev ? ' · 策略奖励 ' + Number(ev.reward).toFixed(2) + ' · 胜率 ' + (Number(ev.win) * 100).toFixed(0) + '%' : '') + '</div>' +
+        '<div class="mbtns">' +
+        '<button class="btn3" data-m="resume" data-k="' + esc(k) + '">继续训练</button>' +
+        '<button class="btn3" data-m="eval" data-k="' + esc(k) + '">评估</button>' +
+        '<button class="btn3" data-m="battle" data-k="' + esc(k) + '">策略战报</button>' +
+        '<button class="btn3" data-m="export" data-k="' + esc(k) + '">导出</button>' +
+        '<button class="btn3 danger" data-m="del" data-k="' + esc(k) + '">' + (armed ? '确认删除？' : '删除') + '</button>' +
+        '</div></div>';
+    }
+    $('tModels').innerHTML = html;
+  }
+
+  function renderDraft() {
+    const box = $('tDraft');
+    const d = TR.draft;
+    if (!d || !d.cfg || (TR.state && TR.state.running)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = 'block';
+    const pg = d.progress || {};
+    box.innerHTML = '<div class="syn" style="margin-bottom:10px"><b>检测到未完成的训练草稿</b>' +
+      '<div class="d">' + esc((d.cfg.team || []).join(' / ')) + ' vs ' + esc(d.cfg.enemy || '') + ' · 已完成 ' +
+      (pg.episodesDone || 0) + '/' + ((d.hyper || {}).episodes || 0) + ' 局' +
+      (pg.bcDone ? '' : '（BC 预热未完成）') + ' · 保存于 ' + fmtTime(d.savedAt) + '</div>' +
+      '<div class="mbtns"><button class="btn3" data-draft="resume">继续训练</button>' +
+      '<button class="btn3 danger" data-draft="discard">丢弃草稿</button></div></div>';
+  }
+
+  function loadCheckpointForResume(ck, fromDraft) {
+    if (TR.state && TR.state.running) {
+      $('tErr').textContent = '当前有训练在运行，请先暂停或停止后再切换模型';
+      return;
+    }
+    let st;
+    try { st = stateFromCheckpoint(ck); }
+    catch (e) { $('tErr').textContent = '载入失败：' + e.message; return; }
+    TR.state = st;
+    fillTrainForm(st.hyper);
+    $('tErr').textContent = '';
+    $('tMsg').textContent = fromDraft
+      ? '已载入草稿（已完成 ' + st.episodesDone + ' 局），点「继续」恢复训练。'
+      : '已载入模型「' + (st.name || '未命名') + '」（已完成 ' + st.episodesDone + ' 局），可调整参数后点「继续」续训。';
+    renderTrainProgress(st, '已载入 · ' + (st.name || '草稿'));
+    if (st.lastEval) renderEvalCard(st.lastEval, '模型：' + (st.name || '草稿') + ' · 历史评估', st.history);
+    updateTrainButtons();
+    switchPage('train');
+  }
+
+  function deleteModelByKey(key) {
+    const models = loadModels();
+    delete models[key];
+    if (saveModels(models)) {
+      if (TR.delArm === key) TR.delArm = '';
+      renderModelList();
+      $('tMsg').textContent = '已删除模型「' + key + '」。';
+      if (TR.state && TR.state.name === key && !TR.state.running) {
+        TR.state = null;
+        updateTrainButtons();
+      }
+    }
+  }
+
+  function exportModelByKey(key) {
+    const models = loadModels();
+    const ck = models[key];
+    if (!ck) return;
+    const js = JSON.stringify(ck);
+    const det = $('tJson').closest ? $('tJson').closest('details') : null;
+    if (det) det.open = true;
+    $('tJson').value = js;
+    $('tMsg').textContent = '已把「' + key + '」的 JSON 填入下方文本框（可复制保存，或点「下载 JSON 文件」）。';
+    try { $('tJson').focus(); $('tJson').select(); } catch (e) {}
+  }
+
+  function downloadModelJson() {
+    const txt = ($('tJson').value || '').trim();
+    if (!txt) { $('tErr').textContent = '文本框为空：先点某个模型的「导出」，或把模型 JSON 粘贴进来'; return; }
+    try {
+      const blob = new Blob([txt], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'starrail-policy-' + Date.now() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 3000);
+      $('tMsg').textContent = '已尝试下载 JSON 文件；若浏览器/WebView 不支持下载，请直接复制文本框内容。';
+    } catch (e) {
+      $('tErr').textContent = '下载失败：' + ((e && e.message) || e) + '（可复制文本框内容）';
+    }
+  }
+
+  function importModelFromText() {
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '';
+    const txt = ($('tJson').value || '').trim();
+    if (!txt) { $('tErr').textContent = '请先把模型 JSON 粘贴到文本框'; return; }
+    let ck;
+    try { ck = JSON.parse(txt); } catch (e) { $('tErr').textContent = 'JSON 解析失败：' + e.message; return; }
+    if (!ck || !ck.weights || !ck.cfg) { $('tErr').textContent = '不是有效的模型 JSON（缺少 weights 或 cfg）'; return; }
+    if (ck.weights.length !== window.SRRL.NPARAM) {
+      $('tErr').textContent = '模型权重数量不符：需要 ' + window.SRRL.NPARAM + '，实际 ' + ck.weights.length;
+      return;
+    }
+    const models = loadModels();
+    const base = (ck.name || '导入模型').trim() || '导入模型';
+    let key = base, i = 2;
+    while (models[key]) key = base + ' (' + (i++) + ')';
+    ck.name = key;
+    models[key] = ck;
+    if (!saveModels(models)) return;
+    $('tJson').value = '';
+    renderModelList();
+    $('tMsg').textContent = '已导入模型「' + key + '」。';
+  }
+
+  async function evalModelByKey(key) {
+    const models = loadModels();
+    const ck = models[key];
+    if (!ck) return;
+    $('tErr').textContent = '';
+    $('tMsg').textContent = '正在评估「' + key + '」…';
+    try {
+      const n = Math.max(1, Math.min(50, Math.floor(Number($('tEvalN').value)) || 10));
+      const pool = ensurePool();
+      const seeds = [];
+      for (let i = 0; i < n; i++) seeds.push(9000 + i);
+      const w = Float64Array.from(ck.weights);
+      const base = await pool.runJob(null, ck.cfg, seeds, 'eval_base');
+      const pol = await pool.runJob(w, ck.cfg, seeds, 'eval_policy');
+      const ev = aggregateEval(base, pol, ck.cfg);
+      renderEvalCard(ev, '模型：' + key + ' · 评估 ' + n + ' 局', null);
+      $('tMsg').textContent = '评估完成：' + key;
+    } catch (e) {
+      $('tErr').textContent = '评估失败：' + ((e && e.message) || e);
+      $('tMsg').textContent = '';
+    }
+  }
+
+  function battleModelByKey(key) {
+    const models = loadModels();
+    const ck = models[key];
+    if (!ck) return;
+    $('tErr').textContent = '';
+    try {
+      const R = window.SRRL;
+      const cfg = JSON.parse(JSON.stringify(ck.cfg));
+      cfg.log = 'brief';
+      const w = Float64Array.from(ck.weights);
+      const battle = buildBattle(cfg);
+      battle.setup();
+      let u = battle.nextAllyDecision(), steps = 0;
+      while (u && steps < 400) {
+        steps += 1;
+        const obs = R.buildObs(battle, u);
+        let maskBits = 0;
+        const legal = battle.legalActions(u);
+        for (const a of legal) maskBits |= 1 << RL_ACTIONS.indexOf(a);
+        const act = R.selectAction(w, obs, maskBits, true, null).a;
+        battle.stepAllyAction(u, RL_ACTIONS[act]);
+        u = battle.nextAllyDecision();
+      }
+      const res = battle.summary();
+      $('tBattle').textContent = window.SRSim.renderReport(res, battle.allies, battle.enemies, cfg);
+      $('tBattleCard').style.display = 'block';
+      $('tMsg').textContent = '已用模型「' + key + '」按确定性策略生成战报。';
+      try { $('tBattleCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    } catch (e) {
+      $('tErr').textContent = '生成战报失败：' + ((e && e.message) || e);
+    }
+  }
+
   renderSlots(); renderPresets(); renderEnemies(); renderSrcInfo();
   $('bRun').addEventListener('click', startBatch);
   $('bStop').addEventListener('click', () => {
@@ -824,11 +1657,64 @@
     batchState.token.cancelled = true;
     batchState.finish();
   });
+
+  // 训练策略页事件
+  $('tStart').addEventListener('click', startTrainFromScratch);
+  $('tPause').addEventListener('click', pauseTrain);
+  $('tResume').addEventListener('click', resumeTrain);
+  $('tStop').addEventListener('click', stopTrain);
+  $('tSave').addEventListener('click', saveCurrentModel);
+  $('tImport').addEventListener('click', importModelFromText);
+  $('tDownload').addEventListener('click', downloadModelJson);
+  $('tModels').addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('button[data-m]') : null;
+    if (!btn) return;
+    const k = btn.getAttribute('data-k');
+    const act = btn.getAttribute('data-m');
+    if (act === 'resume') {
+      const models = loadModels();
+      if (models[k]) loadCheckpointForResume(models[k], false);
+    } else if (act === 'eval') {
+      evalModelByKey(k);
+    } else if (act === 'battle') {
+      battleModelByKey(k);
+    } else if (act === 'export') {
+      exportModelByKey(k);
+    } else if (act === 'del') {
+      if (TR.delArm === k) { deleteModelByKey(k); }
+      else {
+        TR.delArm = k;
+        renderModelList();
+        if (TR.delTimer) clearTimeout(TR.delTimer);
+        TR.delTimer = setTimeout(() => { TR.delArm = ''; renderModelList(); }, 4000);
+      }
+    }
+  });
+  $('tDraft').addEventListener('click', e => {
+    const btn = e.target.closest ? e.target.closest('button[data-draft]') : null;
+    if (!btn) return;
+    const act = btn.getAttribute('data-draft');
+    if (act === 'resume') {
+      if (TR.draft) loadCheckpointForResume(TR.draft, true);
+    } else if (act === 'discard') {
+      if (TR.state && TR.state.running) return;
+      removeDraft();
+      $('tMsg').textContent = '已丢弃草稿。';
+    }
+  });
+  loadModels();
+  loadDraft();
+  renderModelList();
+  updateTrainButtons();
+
   window.__SR_APP__ = {
     run: runAuto, startManual, manualStep, switchPage, stopAuto, startBatch,
     getTeam: () => team, setTeam: t => { team = t.slice(); renderSlots(); },
     getReport: () => lastReport, getBattle: () => MB && MB.battle,
     getCustomPanels: () => customPanels, openPanelPicker,
-    getBatch: () => batchState
+    getBatch: () => batchState,
+    trainStart: startTrainFromScratch, trainPause: pauseTrain, trainResume: resumeTrain, trainStop: stopTrain,
+    trainSave: saveCurrentModel, getTrain: () => TR.state, getModels: loadModels,
+    trainLoad: loadCheckpointForResume, trainEvalModel: evalModelByKey, trainBattleModel: battleModelByKey
   };
 })();

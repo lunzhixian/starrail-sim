@@ -18,7 +18,7 @@ header{background:linear-gradient(135deg,#1c2435,#111621);border-bottom:1px soli
 header h1{margin:0;font-size:17px;color:var(--accent);letter-spacing:.5px}
 header p{margin:2px 0 8px;font-size:10px;color:var(--muted)}
 nav{display:flex;gap:4px}
-nav button{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 4px;font-size:13px;cursor:pointer}
+nav button{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 1px;font-size:12.5px;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 main{padding:12px;max-width:760px;margin:0 auto}
 .page{display:none}.page.on{display:block}
@@ -125,6 +125,21 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
 .citem .cn{font-weight:600;font-size:13px}.citem .cd{font-size:10px;color:var(--muted);margin-top:2px}
 .tag2{font-size:10px;background:var(--card2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--muted);white-space:nowrap}
 .foot{font-size:10px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.7}
+/* 训练策略 */
+.hint{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:8px}
+.tinfo{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6}
+.ok{color:var(--win);font-size:12px;margin-top:6px}
+.modelrow{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:7px}
+.modelrow .cd{font-size:10.5px;color:var(--muted);margin-top:2px}
+.mbtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.btn3{background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer}
+.btn3:active{border-color:var(--accent)}
+.btn3.danger{color:var(--lose)}
+.btn2:disabled,.btn:disabled,.btn3:disabled{opacity:.4;cursor:not-allowed}
+.evrow{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;font-size:11px;text-align:center;margin-top:6px}
+.evrow .evc{background:var(--card2);border-radius:7px;padding:6px 2px}
+.evrow .evc b{display:block;font-size:12.5px;color:var(--accent2);margin-top:2px}
+.evrow .evc span{font-size:9.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -136,6 +151,7 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <button data-page="manual">亲自体验</button>
     <button data-page="result">一键模拟</button>
     <button data-page="batch">批量多线程</button>
+    <button data-page="train">训练策略</button>
   </nav>
 </header>
 <main>
@@ -275,6 +291,69 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <div id="bRuns"></div>
   </div>
 </section>
+
+<!-- 训练策略网络 -->
+<section class="page" id="page-train">
+  <div id="tDraft" style="display:none"></div>
+  <div class="card">
+    <h2>训练策略网络 <small>BC 行为克隆 + REINFORCE · 40→64→64→3</small></h2>
+    <div class="hint">
+      用「配队设置」当前队伍、敌人与参数作为训练场景；多个 Web Worker 并行采样（线程数留空按 CPU 核数自动取 1–4），
+      训练中可暂停 / 继续 / 停止，模型保存在本机存储，支持断点续训与 JSON 导入导出。
+    </div>
+    <div class="row">
+      <div><label class="label">训练局数</label><input id="tN" inputmode="numeric" value="600"></div>
+      <div><label class="label">预热局数(BC)</label><input id="tBC" inputmode="numeric" value="40"></div>
+      <div><label class="label">批大小</label><input id="tBatch" inputmode="numeric" value="16"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label class="label">评估间隔</label><input id="tEvalEvery" inputmode="numeric" value="100"></div>
+      <div><label class="label">评估局数</label><input id="tEvalN" inputmode="numeric" value="10"></div>
+      <div><label class="label">线程数(空=自动)</label><input id="tJobs" inputmode="numeric" placeholder="自动"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label class="label">学习率</label><input id="tLR" inputmode="decimal" value="0.0003"></div>
+      <div><label class="label">熵系数</label><input id="tEnt" inputmode="decimal" value="0.01"></div>
+    </div>
+    <div class="row" style="margin-top:9px">
+      <button class="btn" id="tStart" style="flex:1.4">开始训练</button>
+      <button class="btn2" id="tPause">暂停</button>
+      <button class="btn2" id="tResume">继续</button>
+      <button class="btn2" id="tStop">停止</button>
+    </div>
+    <div class="err" id="tErr"></div>
+    <div class="ok" id="tMsg"></div>
+    <div id="tProg" style="display:none;margin-top:9px">
+      <div class="bar"><i id="tBar" style="width:0;background:linear-gradient(90deg,#6aa9ff,#8ee0b5);transition:none"></i></div>
+      <div class="tinfo" id="tProgTxt"></div>
+    </div>
+  </div>
+  <div class="card" id="tEvalCard" style="display:none">
+    <h2>评估对比 <small id="tEvalTitle">基线启发式 vs 训练策略（确定性）</small></h2>
+    <div id="tEval"></div>
+    <div id="tHist" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>模型管理 <small>保存在本机（App / 浏览器本地存储）</small></h2>
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:2"><label class="label" style="margin-top:0">模型名称</label><input id="tName" placeholder="留空自动命名"></div>
+      <button class="btn2" id="tSave" style="flex:0 0 96px;height:36px">保存当前模型</button>
+    </div>
+    <div id="tModels" style="margin-top:7px"></div>
+    <details style="margin-top:8px">
+      <summary>导入 / 导出模型（JSON 文本）</summary>
+      <textarea id="tJson" style="min-height:84px" placeholder="在此粘贴模型 JSON 后点「导入模型」；点模型行的「导出」会把 JSON 填到这里"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn2" id="tImport">导入模型</button>
+        <button class="btn2" id="tDownload">下载 JSON 文件</button>
+      </div>
+    </details>
+  </div>
+  <div class="card" id="tBattleCard" style="display:none">
+    <h2>策略战报 <small>用该模型按确定性策略打一局</small></h2>
+    <pre id="tBattle"></pre>
+  </div>
+</section>
 </main>
 
 <div id="relicPicker">
@@ -339,6 +418,7 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
 
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="rl.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

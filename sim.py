@@ -9,7 +9,7 @@
 
 import argparse
 
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 import copy
 import json
 import math
@@ -993,8 +993,15 @@ class Battle:
         enhanced = u.enhanced_basic > 0
         if enhanced:
             u.enhanced_basic -= 1
-        self.cast_basic(u, enhanced=enhanced)
+            self.cast_basic(u, enhanced=True)
+            self.run_mechs(u, "on_basic")
+            self.after_skill_like(u, "basic")
+            return
+        self.cast_basic(u, enhanced=False)
         self.run_mechs(u, "on_basic")
+        for a in self.alive_allies():
+            if a is not u:
+                self.run_mechs(a, "on_ally_basic", caster=u)
         self.after_skill_like(u, "basic")
 
     def ally_action(self, u: Unit):
