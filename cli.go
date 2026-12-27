@@ -126,7 +126,7 @@ const bootstrapJS = `
     var enemies = edatas.map(function (d) { return SRSim.makeEnemy(d, opt); });
     var battle = new SRSim.Battle(allies, enemies, opt);
     var res = battle.run();
-    var report = SRSim.renderReport(res, allies, enemies, cfg);
+    var report = cfg.no_report ? "" : SRSim.renderReport(res, allies, enemies, cfg);
     return JSON.stringify({ summary: res, report: report, warnings: warnings });
   };
 
@@ -208,6 +208,9 @@ const helpText = `崩坏：星穹铁道 · 纯文本战斗模拟器（命令行�
   --no-relic            关闭遗器套装，退回通用折算
   --seed N              随机种子（默认 42）
   --roll-crit           启用随机暴击（默认期望伤害）
+  --repeat N            重复模拟 N 次（seed 依次 +1），配合 --jobs 并行
+  --batch FILE          批量任务 JSONL 文件（每行一个任务 JSON）
+  --jobs N              并行线程数（0=自动=CPU 核数；仅 --repeat/--batch 生效）
   --version             显示版本号
 
 说明：
@@ -243,6 +246,9 @@ type cliOpts struct {
 	noRelic    bool
 	seed       int
 	rollCrit   bool
+	repeat     int
+	batch      string
+	jobs       int
 	help       bool
 	version    bool
 }
@@ -260,7 +266,7 @@ func optStr(args []string, i *int, val string, hasVal bool, flag string) (string
 }
 
 func parseArgs(args []string) (*cliOpts, error) {
-	o := &cliOpts{cycles: 10, sp: 3, level: 80, logLevel: "brief", seed: 42}
+	o := &cliOpts{cycles: 10, sp: 3, level: 80, logLevel: "brief", seed: 42, repeat: 1}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if !strings.HasPrefix(a, "-") || a == "-" {
@@ -371,6 +377,22 @@ func parseArgs(args []string) (*cliOpts, error) {
 				return nil, e
 			}
 			o.seed = int(*f)
+		case "--repeat":
+			f, e := num()
+			if e != nil {
+				return nil, e
+			}
+			o.repeat = int(*f)
+		case "--batch":
+			if o.batch, err = str(); err != nil {
+				return nil, err
+			}
+		case "--jobs":
+			f, e := num()
+			if e != nil {
+				return nil, e
+			}
+			o.jobs = int(*f)
 		case "--eidolon", "--lc", "--relic", "--relic-main":
 			var items []string
 			if hasVal {
@@ -439,7 +461,7 @@ func run(args []string) int {
 		fmt.Printf("starrail-sim %s\n", appVersion)
 		return 0
 	}
-	if opts.help || (len(opts.team) == 0 && !opts.listSet && !opts.dump && opts.printChar == "") {
+	if opts.help || (len(opts.team) == 0 && opts.batch == "" && !opts.listSet && !opts.dump && opts.printChar == "") {
 		fmt.Print(helpText)
 		if len(args) == 0 {
 			waitOnExit()
@@ -449,6 +471,9 @@ func run(args []string) int {
 	if opts.policy != "" {
 		fmt.Fprintln(os.Stderr, "错误：单文件版不支持 --policy（加载 RL 策略网络 .pt），请使用 Python 版 sim.py --policy <文件>")
 		return 2
+	}
+	if opts.batch != "" || opts.repeat > 1 {
+		return runParallel(opts)
 	}
 
 	vm := goja.New()

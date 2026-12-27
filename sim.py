@@ -17,7 +17,10 @@ import os
 import random
 import re
 import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Tuple
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1756,6 +1759,10 @@ def print_help_text(db_c, db_e, db_l, n_relics=None):
     print("  --seed N              随机种子（默认 42）")
     print("  --roll-crit           启用随机暴击（默认期望伤害）")
     print("  --policy FILE.pt      加载训练好的 RL 策略网络替代内置决策（仅 Python 版）")
+    print("  --repeat N            同一配置重复模拟 N 次（seed 依次 +1）")
+    print("  --batch FILE          批量任务文件（JSONL，每行一个任务 JSON）")
+    print("  --jobs N              并行工作数（0=自动取 CPU 核数，默认 0；仅 --repeat/--batch 生效）")
+    print("  --executor process|thread  并行后端（默认 process：多进程，绕过 GIL）")
     print("  --version             显示版本号")
     print()
     extra = f" · 遗器/位面饰品 {n_relics} 套" if n_relics else ""
@@ -1835,6 +1842,305 @@ def parse_kv_list(items: List[str]) -> Dict[str, str]:
     return out
 
 
+# ---------------------------------------------------------------- 并行批量
+
+_DB_CACHE: Dict[str, Tuple[Any, Any, Any, Any]] = {}
+
+
+def _get_dbs(custom_path: str = ""):
+    """加载并缓存数据（fork 后子进程可复用父进程缓存，避免每个任务重复读 JSON）。"""
+    key = custom_path or ""
+    if key not in _DB_CACHE:
+        db_c = load_json(os.path.join(DATA_DIR, "characters.json"), {})
+        db_e = load_json(os.path.join(DATA_DIR, "enemies.json"), {})
+        db_l = load_json(os.path.join(DATA_DIR, "lightcones.json"), {})
+        rdb = load_json(os.path.join(DATA_DIR, "relics.json"), {})
+        if custom_path:
+            c = load_json(custom_path, {})
+            db_c = deep_merge(db_c, c.get("characters", {}))
+            db_e = deep_merge(db_e, c.get("enemies", {}))
+            db_l = deep_merge(db_l, c.get("lightcones", {}))
+        _DB_CACHE[key] = (db_c, db_e, db_l, rdb)
+    return _DB_CACHE[key]
+
+
+def _simulate(args, db_c, db_e, db_l, quiet: bool = False, want_report: bool = True):
+    """按参数执行一场战斗，返回 (res, report_text, allies, enemies)。"""
+    def warn(*a):
+        if not quiet:
+            print(*a, file=sys.stderr)
+
+    idx_c, idx_e, idx_l = build_index(db_c), build_index(db_e), build_index(db_l)
+
+    # 解析队伍
+    names = [x.strip() for x in re.split(r"[,，、\s]+", args.team) if x.strip()]
+    if len(names) > 4:
+        warn(f"警告：队伍超过 4 人，仅取前 4 人：{names[:4]}")
+        names = names[:4]
+    resolved = [resolve_name(n, idx_c, "角色") for n in names]
+    eidolons = parse_kv_list(args.eidolon)
+    lc_map = parse_kv_list(args.lc)
+    # 支持无 "=" 的单值光锥（应用到全体）
+    for x in args.lc:
+        if "=" not in x:
+            for n in resolved:
+                lc_map[n] = x
+
+    relic_map = parse_kv_list(args.relic)
+    main_map = parse_kv_list(args.relic_main)
+    allies = []
+    for n in resolved:
+        ov = {"eidolon": int(eidolons.get(n, 0) or 0), "level": args.level,
+              "no_relic": args.no_relic}
+        if n in relic_map:
+            rc = {}
+            if idx_c[norm(n)].get("default_relics", {}).get("main"):
+                rc["main"] = dict(idx_c[norm(n)]["default_relics"]["main"])
+            for part in relic_map[n].split("+"):
+                part = part.strip()
+                if part.endswith("4"):
+                    rc["4pc"] = part[:-1]
+                elif part.endswith("2"):
+                    rc["2pc"] = part[:-1]
+                elif part:
+                    rc.setdefault("2pc", part)
+            ov["relics"] = rc
+        if n in main_map:
+            vals = [x.strip() for x in main_map[n].split(",") if x.strip()]
+            ov.setdefault("relics", {})
+            ov["relics"]["main"] = dict(zip(("body", "boots", "orb", "rope"), vals))
+        lc_data = None
+        if n in lc_map:
+            lname = resolve_name(lc_map[n], idx_l, "光锥")
+            lc_data = idx_l[norm(lname)]
+            # 光锥按命途限制检查（放宽：提示而不阻断）
+            if lc_data.get("path") and lc_data["path"] != idx_c[norm(n)].get("path"):
+                warn(f"提示：光锥「{lname}」为{lc_data['path']}命途，与{n}命途不同（仍按数据生效）")
+        allies.append(make_ally(idx_c[norm(n)], ov, lc_data))
+
+    # 解析敌人
+    if args.enemy:
+        enames = [x.strip() for x in re.split(r"[,，、]+", args.enemy) if x.strip()]
+        edatas = [copy.deepcopy(idx_e[norm(resolve_name(x, idx_e, "敌人"))]) for x in enames]
+    else:
+        edatas = [idx_e[norm("标准靶子")]]
+    if args.hp is not None:
+        total = sum(d.get("hp", 300000) for d in edatas)
+        for d in edatas:
+            d["hp"] = args.hp * d.get("hp", 300000) / total
+    if args.tough is not None:
+        for d in edatas:
+            d["toughness"] = args.tough
+    if args.edef is not None:
+        for d in edatas:
+            d["defense"] = args.edef
+    if args.res is not None:
+        for d in edatas:
+            d["res"] = {e: args.res for e in ELEMENTS}
+    eopts = {
+        "cycles": args.cycles, "sp": args.sp, "seed": args.seed,
+        "roll_crit": args.roll_crit, "log": args.log,
+        "weakness": args.weak.split(",") if args.weak else None,
+    }
+    enemies = [make_enemy(d, eopts) for d in edatas]
+
+    if args.policy:
+        from gym_env import load_policy
+        eopts["policy"] = load_policy(args.policy)
+    battle = Battle(allies, enemies, eopts)
+    res = battle.run()
+    report = render_report(res, allies, enemies, vars(args)) if want_report else ""
+    return res, report, allies, enemies
+
+
+_BATCH_FIELDS = ("team", "enemy", "cycles", "hp", "edef", "res", "tough", "weak",
+                 "sp", "level", "log", "seed", "no_relic", "roll_crit",
+                 "eidolon", "lc", "relic", "relic_main", "policy")
+
+
+def _load_batch_tasks(path: str) -> List[Dict[str, Any]]:
+    """读取批量任务文件：JSONL（每行一个 JSON 对象），也接受 JSON 数组。"""
+    with open(path, "r", encoding="utf-8") as f:
+        text = f.read().strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        data = json.loads(text)
+        if not isinstance(data, list):
+            raise ValueError("批量任务文件需为 JSON 数组或 JSONL")
+        return [dict(x) for x in data]
+    tasks = []
+    for ln, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception as e:
+            raise ValueError(f"第 {ln} 行不是合法 JSON：{e}")
+        if not isinstance(obj, dict):
+            raise ValueError(f"第 {ln} 行需为 JSON 对象")
+        tasks.append(obj)
+    return tasks
+
+
+def _norm_task(base: Dict[str, Any], task: Dict[str, Any], idx: int) -> Dict[str, Any]:
+    """把一条批量任务合并到默认参数上，返回可序列化的纯 dict。"""
+    a = {k: v for k, v in base.items()
+         if k not in ("batch", "jobs", "executor", "repeat", "list", "dump")}
+    a["log"] = "none"
+    a["tag"] = str(task.get("tag") or task.get("name") or f"#{idx + 1}")
+    alias = {"def": "edef"}
+    for raw_k, v in task.items():
+        k = alias.get(raw_k, raw_k)
+        if k == "tag" or k == "name":
+            continue
+        if k not in _BATCH_FIELDS:
+            raise ValueError(f"任务 {a['tag']} 含未知字段：{raw_k}")
+        a[k] = v
+    for k in ("eidolon", "lc", "relic", "relic_main"):
+        v = a.get(k) or []
+        if isinstance(v, dict):
+            v = [f"{kk}={vv}" for kk, vv in v.items()]
+        elif isinstance(v, str):
+            v = [x.strip() for x in re.split(r"[,，]+", v) if x.strip()]
+        a[k] = [str(x) for x in v]
+    if isinstance(a.get("team"), (list, tuple)):
+        a["team"] = ", ".join(str(x) for x in a["team"])
+    a["team"] = str(a.get("team") or "")
+    a["enemy"] = str(a.get("enemy") or "")
+    a["weak"] = str(a.get("weak") or "")
+    a["cycles"] = float(a.get("cycles") if a.get("cycles") is not None else 10.0)
+    a["sp"] = int(a.get("sp") if a.get("sp") is not None else 3)
+    a["level"] = int(a.get("level") if a.get("level") is not None else 80)
+    a["seed"] = int(a.get("seed") if a.get("seed") is not None else 42)
+    a["no_relic"] = bool(a.get("no_relic", False))
+    a["roll_crit"] = bool(a.get("roll_crit", False))
+    a["log"] = str(a.get("log") or "none")
+    a["policy"] = str(a.get("policy") or "")
+    for k in ("hp", "edef", "res", "tough"):
+        a[k] = None if a.get(k) in (None, "") else float(a[k])
+    for k in ("json", "version", "help"):
+        a[k] = False
+    a["list"] = None
+    a["print_char"] = ""
+    a["custom"] = str(a.get("custom") or "")
+    return a
+
+
+def _run_one_task(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """worker 入口：执行单个任务，异常也转成结果返回（不中断整批）。"""
+    ad = payload["args"]
+    args = SimpleNamespace(**ad)
+    t0 = time.perf_counter()
+    try:
+        db_c, db_e, db_l, _ = _get_dbs(payload.get("custom") or "")
+        res, report, _, _ = _simulate(args, db_c, db_e, db_l, quiet=True,
+                                       want_report=(args.log != "none"))
+        item = {
+            "index": payload["index"], "tag": ad.get("tag", ""), "seed": args.seed,
+            "elapsed": time.perf_counter() - t0,
+            "result": res.get("result"), "cycles": res.get("cycles"),
+            "av": res.get("av"), "total_damage": res.get("total_damage"),
+            "dps_per_cycle": res.get("dps_per_cycle"),
+            "summary": res,
+        }
+        if args.log != "none":
+            item["report"] = report
+        return item
+    except Exception as e:  # noqa: BLE001
+        return {
+            "index": payload["index"], "tag": ad.get("tag", ""), "seed": ad.get("seed", 0),
+            "elapsed": time.perf_counter() - t0,
+            "error": f"{type(e).__name__}: {e}",
+        }
+
+
+def _run_tasks(tasks: List[Dict[str, Any]], jobs: int, executor: str) -> List[Dict[str, Any]]:
+    jobs = max(1, min(jobs, len(tasks)))
+    if jobs == 1:
+        return [_run_one_task(t) for t in tasks]
+    Pool = ThreadPoolExecutor if executor == "thread" else ProcessPoolExecutor
+    with Pool(max_workers=jobs) as ex:
+        return list(ex.map(_run_one_task, tasks))
+
+
+def _run_parallel(args, base: Dict[str, Any]) -> int:
+    """--repeat / --batch 的入口：构建任务列表，并行模拟并输出结果。"""
+    if args.batch and args.repeat > 1:
+        print("错误：--batch 与 --repeat 不能同时使用", file=sys.stderr)
+        return 2
+    if args.repeat < 1:
+        print("错误：--repeat 需 >= 1", file=sys.stderr)
+        return 2
+
+    raw_tasks: List[Dict[str, Any]] = []
+    if args.batch:
+        try:
+            raw_tasks = _load_batch_tasks(args.batch)
+        except Exception as e:  # noqa: BLE001
+            print(f"错误：读取批量任务文件失败：{e}", file=sys.stderr)
+            return 2
+        if not raw_tasks:
+            print("错误：批量任务文件为空", file=sys.stderr)
+            return 2
+    else:
+        for i in range(args.repeat):
+            raw_tasks.append({"seed": args.seed + i})
+
+    tasks: List[Dict[str, Any]] = []
+    for i, t in enumerate(raw_tasks):
+        try:
+            ta = _norm_task(base, t, i)
+        except Exception as e:  # noqa: BLE001
+            print(f"错误：第 {i + 1} 条任务无效：{e}", file=sys.stderr)
+            return 2
+        if not ta["team"]:
+            print(f"错误：第 {i + 1} 条任务缺少队伍（team）", file=sys.stderr)
+            return 2
+        tasks.append({"index": i, "args": ta, "custom": args.custom or ""})
+
+    auto_jobs = os.cpu_count() or 1
+    jobs = args.jobs if args.jobs and args.jobs > 0 else auto_jobs
+    jobs = max(1, min(jobs, len(tasks)))
+    _get_dbs(args.custom or "")  # 主进程预热缓存；fork 后子进程直接继承
+
+    t0 = time.perf_counter()
+    results = _run_tasks(tasks, jobs, args.executor)
+    wall = time.perf_counter() - t0
+
+    if args.json:
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+        return 0
+
+    ok = [r for r in results if "error" not in r]
+    total = len(results)
+    for r in results:
+        if "error" in r:
+            print(f"[{r['index'] + 1}/{total}] {r['tag']} seed={r.get('seed')} 失败：{r['error']}")
+        else:
+            print(f"[{r['index'] + 1}/{total}] {r['tag']} seed={r['seed']} "
+                  f"{r.get('result', '')} 轮次 {(r.get('cycles') or 0):.2f} "
+                  f"伤害 {fmt_num(r.get('total_damage') or 0)} "
+                  f"DPS {fmt_num(r.get('dps_per_cycle') or 0)}")
+            if r.get("report"):
+                print(r["report"])
+    if ok:
+        n = len(ok)
+        avg = lambda key: sum(r.get(key) or 0 for r in ok) / n  # noqa: E731
+        wins = sum(1 for r in ok if r.get("result") == "胜利")
+        fails = sum(1 for r in ok if r.get("result") == "失败")
+        timeouts = sum(1 for r in ok if r.get("result") == "超时")
+        print("-" * 62)
+        print(f"汇总：{total} 场（胜利 {wins} / 失败 {fails} / 超时 {timeouts}）"
+              + (f"，失败 {total - n} 场" if total - n else ""))
+        print(f"平均伤害 {fmt_num(avg('total_damage'))} · 平均 DPS {fmt_num(avg('dps_per_cycle'))} · "
+              f"平均轮次 {avg('cycles'):.2f}")
+    backend = "线程" if args.executor == "thread" else "进程"
+    print(f"并行：{jobs} {backend} · {total} 场 · 墙钟 {wall:.3f}s "
+          f"(平均 {wall / total * 1000:.2f} ms/场)")
+    return 0
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="崩铁纯文本战斗模拟器", add_help=False)
     p.add_argument("team", nargs="?", default="", help="角色名列表，逗号/空格分隔")
@@ -1861,6 +2167,11 @@ def main(argv=None):
     p.add_argument("--no-relic", action="store_true", help="关闭遗器套装，退回默认平均折算")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--roll-crit", action="store_true")
+    p.add_argument("--repeat", type=int, default=1, help="重复模拟 N 次（seed 依次 +1），配合 --jobs 并行")
+    p.add_argument("--batch", default="", help="批量任务 JSONL 文件（每行一个任务 JSON）")
+    p.add_argument("--jobs", type=int, default=0, help="并行工作数（0=自动=CPU 核数；仅 --repeat/--batch 生效）")
+    p.add_argument("--executor", choices=["process", "thread"], default="process",
+                   help="并行后端：process（默认，多进程绕过 GIL）或 thread")
     p.add_argument("--version", action="store_true", help="显示版本号")
     p.add_argument("--help", "-h", action="store_true")
     args, unknown = p.parse_known_args(argv)
@@ -1924,87 +2235,14 @@ def main(argv=None):
                 print(f"{v['name']:<24}{v.get('path','')}  {v.get('desc','')[:40]}")
         return 0
 
-    # 解析队伍
-    names = [x.strip() for x in re.split(r"[,，、\s]+", args.team) if x.strip()]
-    if len(names) > 4:
-        print(f"警告：队伍超过 4 人，仅取前 4 人：{names[:4]}", file=sys.stderr)
-        names = names[:4]
-    resolved = [resolve_name(n, idx_c, "角色") for n in names]
-    eidolons = parse_kv_list(args.eidolon)
-    lc_map = parse_kv_list(args.lc)
-    # 支持无 "=" 的单值光锥（应用到全体）
-    for x in args.lc:
-        if "=" not in x:
-            for n in resolved:
-                lc_map[n] = x
+    if args.batch or args.repeat > 1:
+        return _run_parallel(args, vars(args))
 
-    relic_map = parse_kv_list(args.relic)
-    main_map = parse_kv_list(args.relic_main)
-    allies = []
-    for n in resolved:
-        ov = {"eidolon": int(eidolons.get(n, 0) or 0), "level": args.level,
-              "no_relic": args.no_relic}
-        if n in relic_map:
-            rc = {}
-            if idx_c[norm(n)].get("default_relics", {}).get("main"):
-                rc["main"] = dict(idx_c[norm(n)]["default_relics"]["main"])
-            for part in relic_map[n].split("+"):
-                part = part.strip()
-                if part.endswith("4"):
-                    rc["4pc"] = part[:-1]
-                elif part.endswith("2"):
-                    rc["2pc"] = part[:-1]
-                elif part:
-                    rc.setdefault("2pc", part)
-            ov["relics"] = rc
-        if n in main_map:
-            vals = [x.strip() for x in main_map[n].split(",") if x.strip()]
-            ov.setdefault("relics", {})
-            ov["relics"]["main"] = dict(zip(("body", "boots", "orb", "rope"), vals))
-        lc_data = None
-        if n in lc_map:
-            lname = resolve_name(lc_map[n], idx_l, "光锥")
-            lc_data = idx_l[norm(lname)]
-            # 光锥按命途限制检查（放宽：提示而不阻断）
-            if lc_data.get("path") and lc_data["path"] != idx_c[norm(n)].get("path"):
-                print(f"提示：光锥「{lname}」为{lc_data['path']}命途，与{n}命途不同（仍按数据生效）", file=sys.stderr)
-        allies.append(make_ally(idx_c[norm(n)], ov, lc_data))
-
-    # 解析敌人
-    if args.enemy:
-        enames = [x.strip() for x in re.split(r"[,，、]+", args.enemy) if x.strip()]
-        edatas = [copy.deepcopy(idx_e[norm(resolve_name(x, idx_e, "敌人"))]) for x in enames]
-    else:
-        edatas = [idx_e[norm("标准靶子")]]
-    if args.hp is not None:
-        total = sum(d.get("hp", 300000) for d in edatas)
-        for d in edatas:
-            d["hp"] = args.hp * d.get("hp", 300000) / total
-    if args.tough is not None:
-        for d in edatas:
-            d["toughness"] = args.tough
-    if args.edef is not None:
-        for d in edatas:
-            d["defense"] = args.edef
-    if args.res is not None:
-        for d in edatas:
-            d["res"] = {e: args.res for e in ELEMENTS}
-    eopts = {
-        "cycles": args.cycles, "sp": args.sp, "seed": args.seed,
-        "roll_crit": args.roll_crit, "log": args.log,
-        "weakness": args.weak.split(",") if args.weak else None,
-    }
-    enemies = [make_enemy(d, eopts) for d in edatas]
-
-    if args.policy:
-        from gym_env import load_policy
-        eopts["policy"] = load_policy(args.policy)
-    battle = Battle(allies, enemies, eopts)
-    res = battle.run()
+    res, report, allies, enemies = _simulate(args, db_c, db_e, db_l)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(render_report(res, allies, enemies, vars(args)))
+        print(report)
     return 0
 
 

@@ -13,6 +13,7 @@
 - **遗器与协同**：64 套遗器（4 件套 / 2+2 散搭 / 位面饰品 2 件套）、主词条与副词条预算、套装条件效果（`conditional`）与行迹加成（`trace_stats`）、7 类机制协同识别
 - **数据核实**：96 名角色白板与行迹按 BWIKI 核对；92 名角色的默认遗器配装与毕业面板按法拉拉攻略核实，4 名未收录角色使用默认配装；4.8 联动新角色艾莲 / 耀嘉音已补齐
 - **多端一致**：APK / 网页 / Windows exe / Linux 二进制共用同一份 JS 引擎与数据，Python 版 `sim.py` 与之一致（已做 96 角色 + 随机阵容回归）
+- **并行批量**：`--repeat N` / `--batch FILE` 配合 `--jobs N` 并行跑多场（Python 多进程、单文件版多 goroutine + 多 goja Runtime），适合蒙特卡洛、多配装 / 多阵容扫描
 - **强化学习环境**：`gym_env.py` 提供 Gymnasium 风格接口（每步 = 一名角色的一次行动决策），`train.py` 支持行为克隆 + REINFORCE 微调
 - **自定义数据**：任何角色、技能、敌人、遗器字段都可通过 JSON 覆盖，示例见 `custom_example.json`
 
@@ -53,6 +54,10 @@ python3 sim.py "希儿, 花火, 黄泉, 卡芙卡" --lc 希儿=于夜色中 --js
 python3 sim.py --list char        # 96 名角色（含核实状态）
 python3 sim.py --list relic       # 64 套遗器 / 位面饰品
 python3 sim.py --version
+
+# 并行批量：同配置重复 1000 场（seed 依次 +1）/ 跑批量任务文件
+python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --repeat 1000 --jobs 4
+python3 sim.py --batch batch_example.jsonl --jobs 4
 ```
 
 `sim.py` 零第三方依赖，需要 Python 3.9+；单文件 exe / Linux 版的参数与它一致（`--policy` 除外）。完整参数见 `--help`。
@@ -74,6 +79,44 @@ python3 sim.py --version
 | `--log none\|brief\|full` / `--json` / `--roll-crit` | 日志详细度 / JSON 输出 / 随机暴击 |
 | `--list [char\|enemy\|lc\|relic]` | 列出可用名称 |
 | `--print-char 角色` / `--dump` / `--custom FILE` | 打印角色数据 / 导出模板 / 载入自定义 JSON |
+| `--repeat N` | 同一配置重复模拟 N 次（seed 从 `--seed` 起依次 +1），批量时默认不输出战报 |
+| `--batch FILE` | 批量任务文件（JSONL，每行一个任务 JSON；也接受 JSON 数组），可与 `--jobs` 并行 |
+| `--jobs N` | 并行工作数（默认 `0` = 自动用满可用 CPU；仅对 `--repeat` / `--batch` 生效） |
+| `--executor process\|thread` | 并行后端，`process` 为默认（多进程绕过 GIL）；`thread` 仅用于对比（Python 有 GIL，纯 Python 计算不会加速，仅 Python 版支持） |
+
+## 并行批量模拟
+
+单场战斗只有 1～2 ms，真正的耗时来自「要跑很多场」：多套配装、多个队伍、多个敌人或蒙特卡洛采样。为此 `sim.py` 与单文件命令行版都提供了并行批量模式：
+
+```bash
+# 1) 同一配置跑 1000 场（seed = 42..1041），自动按 CPU 核数并行
+python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --repeat 1000 --jobs 4
+
+# 2) 批量任务文件（每行一个任务 JSON），示例见 batch_example.jsonl
+python3 sim.py --batch batch_example.jsonl --jobs 4
+starrail-sim-windows-x64.exe --batch batch_example.jsonl --jobs 4
+
+# 3) 输出 JSON（含每场完整 summary），便于脚本汇总
+python3 sim.py --batch batch_example.jsonl --json > out.json
+```
+
+任务字段与命令行参数同名，均是可选（缺省沿用命令行参数或 `team.txt` 的默认队伍）：`team`（字符串或数组）、`enemy`、`cycles`、`hp`、`def`、`res`、`tough`、`weak`、`sp`、`level`、`seed`、`eidolon`、`lc`、`relic`、`relic_main`、`no_relic`、`roll_crit`、`log`、`tag`（标签）；`eidolon` / `lc` / `relic` / `relic_main` 支持 `["希儿=6"]` 数组或 `{"希儿": 6}` 对象写法。单场结果与逐条运行完全一致（相同 seed 下逐字节可复现）。
+
+**实现方式**
+
+- **Python**：`--repeat` / `--batch` 由 `concurrent.futures.ProcessPoolExecutor` 调度多进程（默认 `process`），父进程预热数据缓存后 fork，子进程共享只读数据；`--executor thread` 走 `ThreadPoolExecutor`，因 GIL 纯 Python 计算不加速，可用于对比。
+- **单文件版（Go）**：`parallel.go` 用 worker goroutine 池（`runtime.NumCPU()` 为默认并行度），每个 worker 持有独立的 `goja.Runtime`（goja Runtime 非线程安全），一次初始化引擎后循环取任务；批量时放宽 GOGC 并跳过文本战报渲染以减少开销。
+
+**实测参考**（本机 5 vCPU、cgroup 配额 4 核；400 条随机任务 `--batch`，1 线程 vs 多线程的墙钟耗时）：
+
+| 并行度 | Python（进程） | Go 单文件版（线程） |
+|---|---|---|
+| 1 | 1.094 s | 7.754 s |
+| 2 | 0.540 s | 4.061 s |
+| 4 | **0.302 s**（3.6×） | **2.411 s**（3.2×） |
+| 5 | 0.322 s | 2.454 s |
+
+同配置 `--repeat 1000`：Python 2.007 s → 0.548 s（4 进程，3.7×）；Go `--repeat 500` 7.57 s → 2.38 s（5 线程，3.2×）。并行度超过可用核数后不再提升；`--repeat` / `--batch` 默认 `--jobs 0` 自动取 CPU 核数。
 
 ## 训练策略
 
@@ -102,11 +145,13 @@ python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --policy policy.pt
 starrail_sim/
 ├── sim.py                 # Python 战斗引擎与命令行入口
 ├── cli.go / cli_*.go      # Go 单文件命令行版（内嵌 engine.js + data.js）
+├── parallel.go            # Go 版并行批量（--repeat / --batch / --jobs）
 ├── go.mod / go.sum
 ├── gym_env.py             # 强化学习环境（Gymnasium 风格）
 ├── train.py               # 行为克隆 + REINFORCE 训练脚本
 ├── policy.pt              # 预训练策略权重
 ├── custom_example.json    # 自定义角色 / 敌人 / 遗器示例
+├── batch_example.jsonl    # 批量任务示例（--batch）
 ├── team.txt               # 默认队伍示例
 ├── data/
 │   ├── characters.json    # 96 名角色（白板 / 行迹 / 配装 / build_guide）
