@@ -18,3 +18,7 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# 单文件命令行构建产物（随 GitHub Release 分发）
+dist/*.exe
+dist/starrail-sim-linux-*

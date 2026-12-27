@@ -59,14 +59,16 @@
     $('slots').innerHTML = team.map((name, i) => {
       const c = findChar(name);
       const rc = relicOverrides[name] || c.default_relics || {};
-      const rtxt = rc['4pc'] ? shortName(rc['4pc']) + '4 + ' + shortName(rc['2pc']) + '2' : '';
+      const rtxt = (rc['2x2'] && rc['2x2'].length)
+        ? rc['2x2'].map(shortName).join('2 + ') + '2 + ' + shortName(rc['2pc']) + '2'
+        : (rc['4pc'] ? shortName(rc['4pc']) + '4 + ' + shortName(rc['2pc']) + '2' : (rc['2pc'] ? shortName(rc['2pc']) + '2' : ''));
+      const vbadge = customPanels[name] ? ['自定义', 'var(--accent)'] : (c.verified
+        ? (c.skill_verified ? ['已核实', 'var(--win)'] : ['配装核实', 'var(--win)']) : ['估算', 'var(--muted)']);
       return '<div class="slot" data-i="' + i + '">' +
         '<span class="idx">槽位 ' + (i + 1) + '</span>' +
         (name ? '<span class="del" data-del="' + i + '">×</span>' : '') +
         '<div class="nm">' + (name ? elemDot(c.element) : '') + esc(name || '＋ 点击选择') +
-        (name ? '<span class="tag2" style="font-size:9px;padding:1px 4px;color:' +
-          (customPanels[name] ? 'var(--accent)' : (c.verified ? 'var(--win)' : 'var(--muted)')) + '">' +
-          (customPanels[name] ? '自定义' : (c.verified ? '已核实' : '估算')) + '</span>' : '') + '</div>' +
+        (name ? '<span class="tag2" style="font-size:9px;padding:1px 4px;color:' + vbadge[1] + '">' + vbadge[0] + '</span>' : '') + '</div>' +
         '<div class="meta">' + esc(c.element || '') + ' / ' + esc(c.path || '') +
         (c.rarity ? ' · ' + c.rarity + '★' : '') + '</div>' +
         (rtxt ? '<div class="rel">' + esc(rtxt) + '</div>' : '') +
@@ -135,10 +137,13 @@
     const c = findChar(nm);
     const rc = relicOverrides[nm] || c.default_relics || {};
     const setOpts = (sel, list, val) => {
-      $(sel).innerHTML = list.map(x => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join('');
-      if (val) $(sel).value = val;
+      $(sel).innerHTML = list.map(x => '<option value="' + esc(x) + '">' + esc(x || '（不启用 · 按 4 件套生效）') + '</option>').join('');
+      if (val !== undefined && val !== null && list.indexOf(val) >= 0) $(sel).value = val;
     };
-    setOpts('rp4', Object.keys(SETS).filter(k => SETS[k].type === 'relic'), rc['4pc']);
+    const relList = Object.keys(SETS).filter(k => SETS[k].type === 'relic');
+    const has2x2 = !!(rc['2x2'] && rc['2x2'].length);
+    setOpts('rp4', relList, has2x2 ? rc['2x2'][0] : rc['4pc']);
+    setOpts('rp2x', [''].concat(relList), has2x2 ? rc['2x2'][1] : '');
     setOpts('rp2', Object.keys(SETS).filter(k => SETS[k].type === 'planar'), rc['2pc']);
     const mo = RELICS.main_options || {};
     const main = rc.main || {};
@@ -458,10 +463,11 @@
   $('relicPicker').addEventListener('click', e => { if (e.target.id === 'relicPicker') closeRelicPicker(); });
   $('rpReset').addEventListener('click', () => { delete relicOverrides[team[relicSlot]]; closeRelicPicker(); renderSlots(); });
   $('rpSave').addEventListener('click', () => {
-    relicOverrides[team[relicSlot]] = {
-      '4pc': $('rp4').value, '2pc': $('rp2').value,
-      main: { body: $('rpm0').value, boots: $('rpm1').value, orb: $('rpm2').value, rope: $('rpm3').value }
-    };
+    const main = { body: $('rpm0').value, boots: $('rpm1').value, orb: $('rpm2').value, rope: $('rpm3').value };
+    const second = $('rp2x').value;
+    relicOverrides[team[relicSlot]] = second
+      ? { '4pc': '', '2x2': [$('rp4').value, second], '2pc': $('rp2').value, main: main }
+      : { '4pc': $('rp4').value, '2pc': $('rp2').value, main: main };
     closeRelicPicker(); renderSlots();
   });
 
@@ -479,11 +485,17 @@
     const c = findChar(nm);
     const cp = customPanels[nm];
     $('ppEnable').checked = !!cp;
+    const bg = c.build_guide || {};
+    const gtxt = bg.version ? '<br>攻略：' + esc(bg.version) + (bg.build ? ' · ' + esc(bg.build) : '') +
+        ' · ' + esc(bg.plan || '') + (bg.cone ? '<br>推荐光锥：' + esc(String(bg.cone).slice(0, 120)) : '') : '';
     $('ppStatus').innerHTML = c.verified
-      ? '<span style="color:var(--win)">✔ 已核实</span> · 来源：' + esc(c.source_url || 'BWIKI') +
+      ? '<span style="color:var(--win)">✔ ' + (c.skill_verified ? '已核实（技能 + 配装）' : '配装已核实（技能为估算）') +
+        '</span><br>配装来源：' + esc(c.source_url || '') +
+        (c.skill_source_url ? '<br>技能来源：' + esc(c.skill_source_url) : '') +
+        (c.base_source_url ? '<br>白板来源：' + esc(c.base_source_url) : '') + gtxt +
         '<br>' + esc(c.data_note || '')
-      : '<span style="color:var(--warn)">△ 参考近似</span> · 可自行填写游戏内真实面板覆盖' +
-        '<br>' + esc((c.data_note || '').slice(0, 90));
+      : '<span style="color:var(--warn)">△ 参考近似</span> · 配装沿用默认（攻略未收录），可自行填写游戏内真实面板覆盖' +
+        '<br>' + esc((c.data_note || '').slice(0, 160));
     let src = cp;
     if (!src) {
       const u = window.SRSim.makeAlly(JSON.parse(JSON.stringify(c)),
@@ -506,8 +518,11 @@
   function openPanelPicker() {
     const names = team.filter(Boolean);
     if (!names.length) { $('err').textContent = '请先选择角色'; return; }
-    $('ppChar').innerHTML = names.map(n => '<option value="' + esc(n) + '">' + esc(n) +
-      (findChar(n).verified ? '（已核实）' : '（估算）') + '</option>').join('');
+    $('ppChar').innerHTML = names.map(n => {
+      const cc = findChar(n);
+      return '<option value="' + esc(n) + '">' + esc(n) +
+        (cc.skill_verified ? '（已核实）' : (cc.verified ? '（配装核实）' : '（估算）')) + '</option>';
+    }).join('');
     loadPanelForm();
     $('panelPicker').classList.add('show');
   }
@@ -544,14 +559,20 @@
   });
 
   function renderSrcInfo() {
-    const list = chars.filter(c => c.verified);
-    $('srcInfo').innerHTML = '<b style="color:var(--win)">已核实 ' + list.length + ' / ' + chars.length +
-      ' 名</b>（80级白板、能量上限、主要技能倍率与核心机制，来源：哔哩哔哩崩铁 WIKI）：<br>' +
-      list.map(c => '· ' + esc(c.name) + '：<span style="color:var(--accent2);word-break:break-all">' +
-        esc(c.source_url) + '</span>').join('<br>') +
-      '<br><span style="color:var(--warn)">其余 ' + (chars.length - list.length) +
-      ' 名标记为「估算」</span>：面板与倍率为按命途模板和公开机制估算，不代表游戏精确数值；' +
-      '可在「面板编辑」中填入游戏内真实成品面板与技能倍率后使用。';
+    const all = chars.length;
+    const built = chars.filter(c => c.verified);
+    const skilled = chars.filter(c => c.skill_verified);
+    const rest = all - built.length;
+    $('srcInfo').innerHTML =
+      '<b style="color:var(--win)">配装与面板已核实 ' + built.length + ' / ' + all + ' 名</b>：80 级白板与行迹来自 BWIKI 角色页；' +
+      '默认遗器（外圈/内圈、主词条、副词条）与毕业面板来自法拉拉《星穹铁道角色养成推荐》' +
+      '（<span style="color:var(--accent2);word-break:break-all">https://b23.tv/00ZYLZd</span>）。<br>' +
+      '<b style="color:var(--win)">技能数据已核实 ' + skilled.length + ' / ' + all + ' 名</b>：' +
+      skilled.map(c => '<span style="color:var(--accent2)">' + esc(c.name) + '</span>').join('、') +
+      '（技能倍率与机制来自 BWIKI 角色页，其余 ' + (all - skilled.length) + ' 名技能数值仍为参数化估算）。<br>' +
+      (rest ? '<span style="color:var(--warn)">攻略未收录配装 ' + rest + ' 名</span>：' +
+        esc(chars.filter(c => !c.verified).map(c => c.name).join('、')) + '，沿用默认推荐（白板仍按 BWIKI 核实）。<br>' : '') +
+      '可在「面板编辑」中查看每名角色的攻略来源与推荐光锥，也可自行填写面板与技能倍率覆盖。';
   }
 
   renderSlots(); renderPresets(); renderEnemies(); renderSrcInfo();

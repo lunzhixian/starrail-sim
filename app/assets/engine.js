@@ -27,7 +27,11 @@
     return over === undefined ? base : JSON.parse(JSON.stringify(over));
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function fmt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function fmt(n) {
+    var v = Math.round(n || 0);
+    try { return v.toLocaleString('en-US'); }
+    catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  }
   function pct(n) { return ((n || 0) * 100).toFixed(1) + '%'; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -112,6 +116,27 @@
         if (target && battle.isWeak(target, unit.element)) dmgBonus += v;
       } else if (id === 'per_crit_rate_to_dmg') {
         dmgBonus += v * unit.stat('crit_rate');
+      } else if (id === 'tag_dmg') {
+        const tags = r.tags || [];
+        let hit = (!tags.length) || tags.some(k => tag.indexOf(k) >= 0);
+        if (hit && r.gate_stat) hit = unit.stat(r.gate_stat) >= (r.gate !== undefined ? r.gate : 0);
+        if (hit) dmgBonus += v;
+      } else if (id === 'spd_gate_dmg') {
+        const spd = unit.stat('spd');
+        if (spd >= (r.t2 !== undefined ? r.t2 : 160)) dmgBonus += (r.b2 !== undefined ? r.b2 : v);
+        else if (spd >= (r.t1 !== undefined ? r.t1 : 135)) dmgBonus += (r.b1 !== undefined ? r.b1 : v);
+      } else if (id === 'atk_gate_dot') {
+        if (dot) {
+          const atk = unit.stat('atk');
+          if (atk >= (r.t2 !== undefined ? r.t2 : 3600)) dmgBonus += (r.b2 !== undefined ? r.b2 : v);
+          else if (atk >= (r.t1 !== undefined ? r.t1 : 2400)) dmgBonus += (r.b1 !== undefined ? r.b1 : v);
+        }
+      } else if (id === 'energy_gate_dmg') {
+        dmgBonus += Math.min(r.max !== undefined ? r.max : 0.32,
+          Math.max(0, unit.energy_max - (r.base !== undefined ? r.base : 200)) * (r.per !== undefined ? r.per : 0.002));
+      } else if (id === 'per_dot_stack_cap') {
+        const n = target ? target.buffs.filter(b => b.active && b.kind === 'dot').reduce((a, b) => a + b.stacks, 0) : 0;
+        dmgBonus += v * Math.min(n, r.max !== undefined ? r.max : 3);
       }
     }
     return [dmgBonus, critBonus, reduction];
@@ -135,7 +160,7 @@
     let flatSpd = 0.0;
     const keyMap = {'攻击力%':'atk','生命值%':'hp','防御力%':'def','暴击率':'crit_rate',
       '暴击伤害':'crit_dmg','治疗加成':'heal_bonus','击破特攻':'break_eff',
-      '效果命中':'effect_hit','属性增伤':'elem_dmg'};
+      '效果命中':'effect_hit','属性增伤':'elem_dmg','速度':'spd'};
     for (const slot of Object.keys(main)) {
       const val = main[slot];
       if (val === '速度') flatSpd += mv['速度'] || 25.0;
@@ -148,14 +173,29 @@
     for (const k of Object.keys(sub)) {
       const v = sub[k];
       if (k === 'spd') flatSpd += v;
-      else if (['atk','hp','def','crit_rate','crit_dmg','break_eff','err','heal_bonus','shield_bonus'].indexOf(k) >= 0)
+      else if (['atk','hp','def','crit_rate','crit_dmg','break_eff','err','heal_bonus','shield_bonus','effect_hit'].indexOf(k) >= 0)
         pct[k] = (pct[k] || 0) + v;
       else if (k === 'atk_flat') flatAtk += v;
     }
+    // 行迹加成（角色自带，不占遗器词条）
+    for (const k of Object.keys(d.trace_stats || {})) {
+      const v = d.trace_stats[k];
+      if (k.indexOf('elem_dmg_') === 0) {
+        const el = k.slice(9); u.elem_bonus[el] = (u.elem_bonus[el] || 0) + v;
+      } else if (['atk','hp','def','spd','crit_rate','crit_dmg','break_eff','err','heal_bonus','shield_bonus','effect_hit'].indexOf(k) >= 0)
+        pct[k] = (pct[k] || 0) + v;
+    }
     if (!d.dynamic) d.dynamic = [];
     if (!d.mechs) d.mechs = [];
-    for (const key of ['4pc','2pc']) {
-      const st = sets[relicCfg[key]];
+    const statKeys = ['atk','hp','def','spd','crit_rate','crit_dmg','break_eff','err',
+      'heal_bonus','shield_bonus','dmg_reduction','effect_hit'];
+    const conds = [];
+    const entries = [];
+    if (relicCfg['4pc']) entries.push(['4pc', relicCfg['4pc']]);
+    for (const ex of (relicCfg['2x2'] || [])) entries.push(['2x2', ex]);
+    if (relicCfg['2pc']) entries.push(['2pc', relicCfg['2pc']]);
+    for (const [key, sname] of entries) {
+      const st = sets[sname];
       if (!st) continue;
       const blocks = key === '4pc' ? ['2pc','4pc'] : ['2pc'];
       for (const bk of blocks) {
@@ -164,15 +204,16 @@
           const v = blk.stats[k];
           if (k.indexOf('elem_dmg_') === 0) {
             const el = k.slice(9); u.elem_bonus[el] = (u.elem_bonus[el] || 0) + v;
-          } else if (['atk','hp','def','spd','crit_rate','crit_dmg','break_eff','err',
-                      'heal_bonus','shield_bonus','dmg_reduction','effect_hit'].indexOf(k) >= 0) {
+          } else if (statKeys.indexOf(k) >= 0) {
             pct[k] = (pct[k] || 0) + v;
           }
         }
+        for (const cd of (blk.conditional || [])) conds.push(clone(cd));
         for (const m of (blk.mechs || [])) d.mechs.push(clone(m));
         for (const dr of (blk.dynamic || [])) {
           d.dynamic.push(clone(dr));
           if (dr.id === 'effect_hit_to_break') pct.break_eff = (pct.break_eff || 0) + (pct.effect_hit || 0) * (dr.val || 0.5);
+          else if (dr.id === 'effect_hit_to_atk') pct.atk = (pct.atk || 0) + Math.min(dr.cap !== undefined ? dr.cap : 0.25, (pct.effect_hit || 0) * (dr.val !== undefined ? dr.val : 0.25));
         }
       }
       if (pct.elem_dmg) {
@@ -180,7 +221,7 @@
         u.elem_bonus[el] = (u.elem_bonus[el] || 0) + pct.elem_dmg;
       }
     }
-    return {
+    const calc = () => ({
       hp: ((d.hp !== undefined ? d.hp : 1200) + (lcStats.hp || 0) + flatHp) * (1 + (pct.hp || 0)) * scale,
       atk: ((d.atk !== undefined ? d.atk : 650) + (lcStats.atk || 0) + flatAtk) * (1 + (pct.atk || 0)) * scale,
       def: ((d.def !== undefined ? d.def : 500) + (lcStats.def || 0)) * (1 + (pct.def || 0)) * scale,
@@ -190,10 +231,38 @@
       break_eff: (d.break_eff !== undefined ? d.break_eff : 0) + (lcStats.break_eff || 0) + (pct.break_eff || 0),
       err: (d.err !== undefined ? d.err : 0) + (lcStats.err || 0) + (pct.err || 0),
       heal_bonus: pct.heal_bonus || 0, shield_bonus: pct.shield_bonus || 0,
-      dmg_reduction: pct.dmg_reduction || 0
-    };
+      dmg_reduction: pct.dmg_reduction || 0, effect_hit: pct.effect_hit || 0
+    });
+    let out = calc();
+    const applied = conds.map(() => false);
+    for (let iter = 0; iter < 4; iter++) {
+      let changed = false;
+      for (let i = 0; i < conds.length; i++) {
+        if (applied[i]) continue;
+        const cd = conds[i];
+        let stat = cd.stat || '';
+        if (!(stat in out)) stat = keyMap[stat] || stat;
+        const cur = out[stat];
+        if (cur === undefined) continue;
+        let ok = true;
+        if (cd.gte !== undefined) ok = ok && cur >= cd.gte;
+        if (cd.gt !== undefined) ok = ok && cur > cd.gt;
+        if (cd.lte !== undefined) ok = ok && cur <= cd.lte;
+        if (cd.lt !== undefined) ok = ok && cur < cd.lt;
+        if (!ok) continue;
+        applied[i] = true; changed = true;
+        for (const k of Object.keys(cd.stats || {})) {
+          const v = cd.stats[k];
+          if (k.indexOf('elem_dmg_') === 0) {
+            const el = k.slice(9); u.elem_bonus[el] = (u.elem_bonus[el] || 0) + v;
+          } else if (statKeys.indexOf(k) >= 0) pct[k] = (pct[k] || 0) + v;
+        }
+      }
+      if (!changed) break;
+      out = calc();
+    }
+    return out;
   }
-
   class Unit {
     constructor(o) {
       Object.assign(this, {
@@ -964,11 +1033,7 @@
         const active = this.allies.concat(this.enemies).filter(u => u.alive());
         if (!this.aliveEnemies().length) { this.result = '胜利'; return null; }
         if (!this.aliveAllies().length) { this.result = '失败'; return null; }
-        const u = active.slice().sort((a, b) => {
-          if (Math.abs(a.av - b.av) > 1e-12) return a.av - b.av;
-          if (a.side !== b.side) return a.side === 'ally' ? -1 : 1;
-          return 0;
-        })[0];
+        const u = this.pickActor(active);
         if (u.av >= this.max_cycles * CYCLE_AV) { this.result = '超时'; return null; }
         if (u.side === 'enemy') { this.takeAction(u); continue; }
         this.clock = Math.max(this.clock, u.av);
@@ -983,17 +1048,23 @@
       this.finishAction(u);
       return { damage: this.total_damage - d0, breaks: this.break_events - b0, ults: this.ult_events - u0 };
     }
+    pickActor(active) {
+      // 与 Python 版 min(active, key=(av, ally优先)) 完全一致：精确比较 AV，平局取靠前单位
+      let best = null;
+      for (const x of active) {
+        if (!best) { best = x; continue; }
+        if (x.av < best.av) best = x;
+        else if (x.av === best.av && x.side === 'ally' && best.side !== 'ally') best = x;
+      }
+      return best;
+    }
     run() {
       this.setup();
       const maxSteps = Math.floor(this.max_cycles * CYCLE_AV / 3) + 200;
       for (let i = 0; i < maxSteps; i++) {
         const active = this.allies.concat(this.enemies).filter(u => u.alive());
         if (!active.length || !this.aliveEnemies().length || !this.aliveAllies().length) break;
-        const u = active.slice().sort((a, b) => {
-          if (Math.abs(a.av - b.av) > 1e-12) return a.av - b.av;
-          if (a.side !== b.side) return a.side === 'ally' ? -1 : 1;
-          return 0;
-        })[0];
+        const u = this.pickActor(active);
         if (u.av >= this.max_cycles * CYCLE_AV) { this.result = '超时'; break; }
         this.takeAction(u);
       }
@@ -1110,12 +1181,6 @@
       rarity: d.rarity || 5, data: d
     });
     u.hp = u.max_hp;
-    const eo = opt.eidolon || 0;
-    if (eo) {
-      u.atk *= 1 + 0.04 * Math.min(6, eo);
-      u.crit_dmg += 0.04 * Math.min(6, eo);
-      u.energy_max = Math.max(100, u.energy_max - (eo >= 3 ? 3 : 0));
-    }
     if (lc && lc.mechs) d.mechs = d.mechs.concat(lc.mechs);
     for (const k of Object.keys(d.initial_charges || {})) u.charges[k] = d.initial_charges[k];
     const cp = d.custom_panel;
@@ -1145,6 +1210,13 @@
         }
       }
     }
+    }
+    // 星魂简化：每魂提供少量属性与机制增益（必须在遗器面板成型之后结算）
+    const eo = opt.eidolon || 0;
+    if (eo) {
+      u.atk *= 1 + 0.04 * Math.min(6, eo);
+      u.crit_dmg += 0.04 * Math.min(6, eo);
+      u.energy_max = Math.max(100, u.energy_max - (eo >= 3 ? 3 : 0));
     }
     u.death_save = d.death_save || 0;
     if (d.counter_on_hit) u.taunt = true;

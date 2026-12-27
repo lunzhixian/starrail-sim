@@ -1,8 +1,8 @@
 # 崩坏：星穹铁道 战斗模拟器（非官方）
 
-一个可离线运行的回合制战斗模拟器：内置 94 名角色（89 名可玩角色 + 5 种开拓者形态）、11 种敌人、25 张光锥、24 套遗器，支持自定义 JSON 数据与强化学习策略训练，并提供 Android APK 与浏览器版图形界面。
+一个可离线运行的回合制战斗模拟器：内置 94 名角色、11 种敌人、25 张光锥、64 套遗器（34 套外圈 + 30 套位面饰品），提供 **Android APK**、**浏览器版**、**单文件命令行版（Windows exe / Linux）** 与 **Python 命令行版**，支持自定义 JSON 数据与强化学习策略训练。
 
-> 非官方项目，与米哈游 / HoYoverse 无关。角色与机制数据来自公开资料整理，仅用于学习与研究。
+> 非官方项目，与米哈游 / HoYoverse 无关。角色基础数据来自 BWIKI，配装与毕业面板参考法拉拉《星穹铁道角色养成推荐（正式版）》，仅用于学习与研究。
 
 ## 功能特性
 
@@ -10,15 +10,29 @@
 - **亲自体验**：手动选择普攻 / 战技 / 终结技，行动条、血条、韧性条、能量条、弱点与负面状态实时显示，支持自动托管与暂停
 - **一键模拟**：总伤害、击破伤害、行动时间轴、角色统计表、机制协同分析、战斗日志与纯文本战报
 - **战斗引擎**：伤害乘区（增伤、双暴、防御、抗性、易伤、减伤、超击破）、动态天赋增幅、DoT、击破与韧性、行动值推条 / 拉条、战技点循环
-- **遗器与协同**：24 套遗器（4 件套 + 位面饰品）、主词条与副词条预算、按角色机制自动分配推荐套装；7 类机制协同识别（超击破闭环、DoT 引爆闭环、追击协同、拉条增益窗口、充能循环、减防与易伤乘算、战技点经济）
+- **遗器与协同**：64 套遗器（4 件套 / 2+2 散搭 / 位面饰品 2 件套）、主词条与副词条预算、套装条件效果（`conditional`）与行迹加成（`trace_stats`）、7 类机制协同识别
+- **数据核实**：94 名角色白板与行迹按 BWIKI 核对；90 名角色的默认遗器配装与毕业面板按法拉拉攻略核实，4 名未收录角色使用默认配装
+- **多端一致**：APK / 网页 / Windows exe / Linux 二进制共用同一份 JS 引擎与数据，Python 版 `sim.py` 与之一致（已做 94 角色 + 随机阵容回归）
 - **强化学习环境**：`gym_env.py` 提供 Gymnasium 风格接口（每步 = 一名角色的一次行动决策），`train.py` 支持行为克隆 + REINFORCE 微调
 - **自定义数据**：任何角色、技能、敌人、遗器字段都可通过 JSON 覆盖，示例见 `custom_example.json`
 
 ## 快速开始
 
-### Android APK
+### Android APK（v1.1.0）
 
-下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk) 并安装（Android 7.0+，minSdk 24，约 90 KB，完全离线，无网络权限）。
+下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk)（或到 [Releases](https://github.com/lunzhixian/starrail-sim/releases) 下载）并安装：Android 7.0+（minSdk 24，targetSdk 34），约 113 KB，完全离线，无网络权限。
+
+### Windows 命令行版（exe）
+
+到 [Releases](https://github.com/lunzhixian/starrail-sim/releases/latest) 下载 `starrail-sim-windows-x64.exe`（约 9.1 MB，单文件，已内嵌数据与引擎，**无需安装 Python**）。双击可直接查看帮助；在 cmd / PowerShell 中运行：
+
+```bat
+starrail-sim-windows-x64.exe "流萤, 忘归人, 阮·梅, 灵砂"
+starrail-sim-windows-x64.exe "黄泉, 椒丘, 佩拉, 加拉赫" --enemy "砂金" --cycles 6
+starrail-sim-windows-x64.exe --list char
+```
+
+Linux 单文件版见 Release 附件 `starrail-sim-linux-x64`（`chmod +x` 后直接运行）。
 
 ### 浏览器
 
@@ -29,25 +43,37 @@ python3 -m http.server 8080
 # 访问 http://localhost:8080/app/assets/index.html
 ```
 
-### 命令行
+### Python 命令行版
 
 ```bash
-# 只填角色名即可运行
 python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂"
-
-# 指定敌人与轮次
-python3 sim.py "希儿, 花火, 黄泉, 卡芙卡" --enemy "史瓦罗" --cycles 10
-
-# 常用参数
-python3 sim.py --list char                 # 列出全部角色
-python3 sim.py --custom custom_example.json  # 加载自定义数据
-python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --enemy "幻胧" --hp 3000000 --weak 火,物理
-python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --relic 流萤="荡除蠹灾的铁骑4+盗贼公国塔利亚2"
-python3 sim.py "希儿, 花火, 黄泉, 卡芙卡" --eidolon 希儿=6 黄泉=2 --lc 希儿=于夜色中
-python3 sim.py "希儿, 花火, 黄泉, 卡芙卡" --json   # JSON 输出
+python3 sim.py "黄泉, 椒丘, 佩拉, 加拉赫" --enemy "砂金" --cycles 6
+python3 sim.py "希儿, 布洛妮娅, 停云, 白露" --log full --eidolon 希儿=6 布洛妮娅=1
+python3 sim.py "希儿, 花火, 黄泉, 卡芙卡" --lc 希儿=于夜色中 --json
+python3 sim.py --list char        # 94 名角色（含核实状态）
+python3 sim.py --list relic       # 64 套遗器 / 位面饰品
+python3 sim.py --version
 ```
 
-`sim.py` 零第三方依赖，需要 Python 3.9+。完整参数见 `python3 sim.py --help`。
+`sim.py` 零第三方依赖，需要 Python 3.9+；单文件 exe / Linux 版的参数与它一致（`--policy` 除外）。完整参数见 `--help`。
+
+常用参数速查（两种命令行版通用）：
+
+| 参数 | 说明 |
+|---|---|
+| `--enemy 名字` | 敌人（默认标准靶子，可用逗号指定多个） |
+| `--cycles N` | 最大轮次（默认 10，1 轮 = 150 行动值） |
+| `--hp / --def / --res / --tough N` | 覆盖敌人血量 / 防御 / 全属性抗性 / 韧性 |
+| `--weak 火,物理` | 覆盖敌人弱点 |
+| `--eidolon 角色=6` | 星魂（可多个） |
+| `--lc 角色=光锥名` | 光锥（不带 `角色=` 时对全队生效） |
+| `--relic 角色=外圈4+内圈2` | 指定遗器套装，如 `流萤=荡除蠹灾的铁骑4+盗贼公国塔利亚2` |
+| `--relic-main 角色=衣,鞋,球,绳` | 指定主词条，如 `流萤=暴击率,速度,攻击力%,能量恢复` |
+| `--no-relic` | 关闭遗器套装，退回通用折算 |
+| `--level N` / `--sp N` / `--seed N` | 等级 / 初始战技点 / 随机种子 |
+| `--log none\|brief\|full` / `--json` / `--roll-crit` | 日志详细度 / JSON 输出 / 随机暴击 |
+| `--list [char\|enemy\|lc\|relic]` | 列出可用名称 |
+| `--print-char 角色` / `--dump` / `--custom FILE` | 打印角色数据 / 导出模板 / 载入自定义 JSON |
 
 ## 训练策略
 
@@ -58,45 +84,64 @@ python3 train.py --eval-only --policy policy.pt --show-battle
 python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --policy policy.pt
 ```
 
-`policy.pt` 为预训练好的策略权重示例。
+`policy.pt` 为预训练好的策略权重示例；`--policy` 仅 Python 版支持。
 
 ## 数据与精确度
 
-- **角色**：94 名（89 名可玩角色 + 5 种开拓者形态）。其中 **7 名**按 Wiki 逐项核实（`verified=true`，附 `source_url`）：流萤、忘归人、阮·梅、黄泉、希儿、花火、卡芙卡；其余 87 名为按命途、属性与公开机制搭建的参数化估算（`verified=false`）。
-- **遗器 / 光锥**：参考游戏数值建模，部分为近似效果。
+- **基础白板与行迹（94 / 94）**：80 级生命 / 攻击 / 防御 / 速度取自 BWIKI 角色页，行迹加成写入 `trace_stats`（不占遗器词条）；每名角色附 `base_source_url`。
+- **配装与毕业面板（90 / 94）**：按法拉拉《星穹铁道角色养成推荐（正式版）》（<https://b23.tv/00ZYLZd>）设置 `default_relics`（外圈 4 件套或 2+2 散搭、内圈位面饰品、主词条、副词条）并反推毕业面板，标记 `verified=true`、`source_url` 指向攻略；`build_guide` 保留攻略原文的套装、主副词条优先级、推荐光锥与多组毕业面板目标。
+  - 攻略未收录的 4 名（阿兰、卢卡、开拓者·毁灭、开拓者·存护）`verified=false`，使用默认推荐配装（白板仍按 BWIKI）。
+  - 罗刹的攻略未列内圈，默认采用 `折断的龙骨` 并在 `build_guide.note` 说明。
+- **技能倍率与机制（7 / 94）**：流萤、忘归人、阮·梅、黄泉、希儿、花火、卡芙卡按 BWIKI 逐项核实（`skill_verified=true`，附 `skill_source_url`）；其余 87 名技能为参数化估算（`precision=approx`）。
+- **遗器（64 套）**：34 套外圈 + 30 套内圈，效果按 BWIKI 原文建模；21 套可精确表达（`precision=reference`），43 套含叠层、概率、目标限制等效果，按 `desc` 中「〔模拟折算：…〕」说明折算为近似（`precision=approx`）。
 - 所有面板与技能字段都可在 `custom_example.json` 这类自定义文件中逐项覆盖，也可在 App 的「面板编辑」中直接修改并标记为自定义。
 
 ## 目录结构
 
 ```
 starrail_sim/
-├── sim.py                 # 战斗引擎与命令行入口
+├── sim.py                 # Python 战斗引擎与命令行入口
+├── cli.go / cli_*.go      # Go 单文件命令行版（内嵌 engine.js + data.js）
+├── go.mod / go.sum
 ├── gym_env.py             # 强化学习环境（Gymnasium 风格）
 ├── train.py               # 行为克隆 + REINFORCE 训练脚本
 ├── policy.pt              # 预训练策略权重
 ├── custom_example.json    # 自定义角色 / 敌人 / 遗器示例
 ├── team.txt               # 默认队伍示例
 ├── data/
-│   ├── characters.json    # 94 名角色
+│   ├── characters.json    # 94 名角色（白板 / 行迹 / 配装 / build_guide）
 │   ├── enemies.json       # 11 种敌人
 │   ├── lightcones.json    # 25 张光锥
-│   └── relics.json        # 24 套遗器与词条预算
+│   └── relics.json        # 64 套遗器与词条预算
 ├── app/
 │   ├── AndroidManifest.xml
 │   ├── res/values/strings.xml
 │   ├── src/.../MainActivity.java
 │   └── assets/            # 离线 Web 前端（index.html / app.js / engine.js / data.js）
 └── dist/
-    └── starrail-sim.apk   # 已签名安装包
+    ├── starrail-sim.apk             # 已签名安装包（v1.1.0）
+    ├── starrail-sim-windows-x64.exe # Windows 单文件命令行版
+    └── starrail-sim-linux-x64       # Linux 单文件命令行版
 ```
 
-## 重新构建 APK
+## 重新构建
 
-需要 JDK 与 Android SDK build-tools（含 `aapt2`、`d8`、`zipalign`、`apksigner`）。流程为：`aapt2 compile/link` 生成资源包 → `javac` 编译 `MainActivity.java` → `d8` 转 dex → 与 `app/assets` 一起打包 → `zipalign` 对齐 → `apksigner` 签名。签名密钥库不入库，请使用自己的密钥。
+**APK**：需要 JDK 与 Android SDK build-tools（含 `aapt2`、`d8`、`zipalign`、`apksigner`）。流程为：`aapt2 compile/link` 生成资源包 → `javac` 编译 `MainActivity.java` → `d8` 转 dex → 与 `app/assets` 一起打包（`resources.arsc` 与图标以 STORED 存储）→ `zipalign` 对齐 → `apksigner` 签名。签名密钥库不入库，请使用自己的密钥。
+
+**单文件命令行版**（需要 Go 1.21+，`app/assets/data.js`、`app/assets/engine.js` 会被 `go:embed` 内嵌）：
+
+```bash
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/starrail-sim-windows-x64.exe .
+CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o dist/starrail-sim-linux-x64 .
+```
+
+修改 `data/*.json` 后需重新生成 `app/assets/data.js`（四条 `window.SR_* = ...;` 赋值），再重建 APK 与单文件版。
 
 ## 已知限制
 
-- APK 未在真实 Android 设备上安装验证；已通过 `apksigner verify`、`aapt2 dump badging` 校验，并在桌面 Chromium 以 390×844 视口对 APK 内解压出的前端资源完成交互测试。
-- 除上述 7 名核实角色外，其余角色数值为估算，不代表游戏内真实数值。
-- 模拟为确定性近似（默认不掷暴击、敌人不暴击），可用 `--roll-crit` 开启暴击随机。
+- APK 已在桌面 Chromium 以 390×844 视口对包内前端资源完成交互测试（配队、2+2 遗器弹窗、面板编辑来源、手动战斗、一键模拟），并通过 `apksigner verify`、`aapt2 dump badging`、`zipalign -c 4` 校验；尚未在真实 Android 设备上安装验证。
+- Windows exe 由 `GOOS=windows` 交叉编译并校验为 PE32+ 可执行文件，内嵌数据完整；尚未在真实 Windows 环境运行验证。
+- 除 7 名技能核实角色外，其余技能数值为估算；遗器有 43 套为折算近似，不代表游戏内真实结算。
+- 模拟为确定性近似（默认不掷暴击）；`--roll-crit` 的随机序列在 Python 与 JS 引擎中相互独立，同一 `--seed` 下两版结果不保证逐位一致。
+- 双引擎回归：94 名角色单人 + 40 组随机 4 人阵容（含星魂 / 光锥 / 遗器覆盖 / 多敌人）在 Python 与 JS 引擎下 `total_damage`、`result`、`cycles` 完全一致。
 - 未覆盖游戏内全部隐藏机制、命途效果与随机变量；结果仅供娱乐与研究参考。

@@ -8,6 +8,8 @@
 """
 
 import argparse
+
+APP_VERSION = "1.1.0"
 import copy
 import json
 import math
@@ -1407,6 +1409,31 @@ def dynamic_effects(unit: Unit, target: Optional[Unit], battle: "Battle",
                 dmg_bonus += v
         elif rid == "per_crit_rate_to_dmg":
             dmg_bonus += v * unit.stat("crit_rate")
+        elif rid == "tag_dmg":
+            tags = r.get("tags") or []
+            hit = (not tags) or any(k in tag for k in tags)
+            if hit and r.get("gate_stat"):
+                hit = unit.stat(r.get("gate_stat")) >= r.get("gate", 0.0)
+            if hit:
+                dmg_bonus += v
+        elif rid == "spd_gate_dmg":
+            spd = unit.stat("spd")
+            if spd >= r.get("t2", 160.0):
+                dmg_bonus += r.get("b2", v)
+            elif spd >= r.get("t1", 135.0):
+                dmg_bonus += r.get("b1", v)
+        elif rid == "atk_gate_dot":
+            if dot:
+                atk = unit.stat("atk")
+                if atk >= r.get("t2", 3600.0):
+                    dmg_bonus += r.get("b2", v)
+                elif atk >= r.get("t1", 2400.0):
+                    dmg_bonus += r.get("b1", v)
+        elif rid == "energy_gate_dmg":
+            dmg_bonus += min(r.get("max", 0.32), max(0.0, unit.energy_max - r.get("base", 200.0)) * r.get("per", 0.002))
+        elif rid == "per_dot_stack_cap":
+            n = sum(b.stacks for b in target.buffs if b.active and b.kind == "dot") if target else 0
+            dmg_bonus += v * min(n, r.get("max", 3))
     return dmg_bonus, crit_bonus, reduction
 
 
@@ -1434,6 +1461,7 @@ def apply_relics(d: Dict[str, Any], u: Unit, lc_stats: Dict[str, float],
         "暴击率": "crit_rate", "暴击伤害": "crit_dmg",
         "治疗加成": "heal_bonus", "击破特攻": "break_eff",
         "效果命中": "effect_hit", "属性增伤": "elem_dmg",
+        "速度": "spd",
     }
     for slot, val in main.items():
         if val == "速度":
@@ -1446,15 +1474,32 @@ def apply_relics(d: Dict[str, Any], u: Unit, lc_stats: Dict[str, float],
     for k, v in sub.items():
         if k == "spd":
             flat_spd += v
-        elif k in ("atk", "hp", "def", "crit_rate", "crit_dmg", "break_eff", "err", "heal_bonus", "shield_bonus"):
+        elif k in ("atk", "hp", "def", "crit_rate", "crit_dmg", "break_eff", "err",
+                   "heal_bonus", "shield_bonus", "effect_hit"):
             pct[k] = pct.get(k, 0.0) + v
         elif k == "atk_flat":
             flat_atk += v
+    # 行迹加成（角色自带，不占遗器词条）
+    for k, v in (d.get("trace_stats") or {}).items():
+        if k.startswith("elem_dmg_"):
+            u.elem_bonus[k[9:]] = u.elem_bonus.get(k[9:], 0.0) + v
+        elif k in ("atk", "hp", "def", "spd", "crit_rate", "crit_dmg", "break_eff", "err",
+                   "heal_bonus", "shield_bonus", "effect_hit"):
+            pct[k] = pct.get(k, 0.0) + v
 
     d.setdefault("dynamic", [])
     d.setdefault("mechs", [])
-    for key in ("4pc", "2pc"):
-        sname = relic_cfg.get(key)
+    conds: List[Dict[str, Any]] = []
+    stat_keys = ("atk", "hp", "def", "spd", "crit_rate", "crit_dmg", "break_eff", "err",
+                 "heal_bonus", "shield_bonus", "dmg_reduction", "effect_hit")
+    entries = []
+    if relic_cfg.get("4pc"):
+        entries.append(("4pc", relic_cfg.get("4pc")))
+    for extra in (relic_cfg.get("2x2") or []):
+        entries.append(("2x2", extra))
+    if relic_cfg.get("2pc"):
+        entries.append(("2pc", relic_cfg.get("2pc")))
+    for key, sname in entries:
         st = sets.get(sname)
         if not st:
             continue
@@ -1464,31 +1509,72 @@ def apply_relics(d: Dict[str, Any], u: Unit, lc_stats: Dict[str, float],
             for k, v in blk.get("stats", {}).items():
                 if k.startswith("elem_dmg_"):
                     u.elem_bonus[k[9:]] = u.elem_bonus.get(k[9:], 0.0) + v
-                elif k in ("atk", "hp", "def", "spd", "crit_rate", "crit_dmg", "break_eff", "err",
-                           "heal_bonus", "shield_bonus", "dmg_reduction", "effect_hit"):
+                elif k in stat_keys:
                     pct[k] = pct.get(k, 0.0) + v
+            for cd in blk.get("conditional", []):
+                conds.append(copy.deepcopy(cd))
             for m in blk.get("mechs", []):
                 d["mechs"].append(copy.deepcopy(m))
             for dr in blk.get("dynamic", []):
                 d["dynamic"].append(copy.deepcopy(dr))
                 if dr.get("id") == "effect_hit_to_break":
                     pct["break_eff"] = pct.get("break_eff", 0.0) + pct.get("effect_hit", 0.0) * dr.get("val", 0.5)
+                elif dr.get("id") == "effect_hit_to_atk":
+                    pct["atk"] = pct.get("atk", 0.0) + min(dr.get("cap", 0.25), pct.get("effect_hit", 0.0) * dr.get("val", 0.25))
         if pct.get("elem_dmg"):
             u.elem_bonus[d.get("element", "")] = u.elem_bonus.get(d.get("element", ""), 0.0) + pct["elem_dmg"]
-    return {
-        "hp": (d.get("hp", 1200) + lc_stats.get("hp", 0.0) + flat_hp) * (1 + pct.get("hp", 0.0)) * scale,
-        "atk": (d.get("atk", 650) + lc_stats.get("atk", 0.0) + flat_atk) * (1 + pct.get("atk", 0.0)) * scale,
-        "def": (d.get("def", 500) + lc_stats.get("def", 0.0)) * (1 + pct.get("def", 0.0)) * scale,
-        "spd": ((d.get("spd", 105) + flat_spd) * (1 + pct.get("spd", 0.0)) + lc_stats.get("spd_flat", 0.0)) * scale,
-        "crit_rate": min(1.0, d.get("crit_rate", 0.05) + lc_stats.get("crit_rate", 0.0) + pct.get("crit_rate", 0.0)),
-        "crit_dmg": d.get("crit_dmg", 0.50) + lc_stats.get("crit_dmg", 0.0) + pct.get("crit_dmg", 0.0),
-        "break_eff": d.get("break_eff", 0.0) + lc_stats.get("break_eff", 0.0) + pct.get("break_eff", 0.0),
-        "err": d.get("err", 0.0) + lc_stats.get("err", 0.0) + pct.get("err", 0.0),
-        "heal_bonus": pct.get("heal_bonus", 0.0),
-        "shield_bonus": pct.get("shield_bonus", 0.0),
-        "dmg_reduction": pct.get("dmg_reduction", 0.0),
-    }
 
+    def _calc() -> Dict[str, Any]:
+        return {
+            "hp": (d.get("hp", 1200) + lc_stats.get("hp", 0.0) + flat_hp) * (1 + pct.get("hp", 0.0)) * scale,
+            "atk": (d.get("atk", 650) + lc_stats.get("atk", 0.0) + flat_atk) * (1 + pct.get("atk", 0.0)) * scale,
+            "def": (d.get("def", 500) + lc_stats.get("def", 0.0)) * (1 + pct.get("def", 0.0)) * scale,
+            "spd": ((d.get("spd", 105) + flat_spd) * (1 + pct.get("spd", 0.0)) + lc_stats.get("spd_flat", 0.0)) * scale,
+            "crit_rate": min(1.0, d.get("crit_rate", 0.05) + lc_stats.get("crit_rate", 0.0) + pct.get("crit_rate", 0.0)),
+            "crit_dmg": d.get("crit_dmg", 0.50) + lc_stats.get("crit_dmg", 0.0) + pct.get("crit_dmg", 0.0),
+            "break_eff": d.get("break_eff", 0.0) + lc_stats.get("break_eff", 0.0) + pct.get("break_eff", 0.0),
+            "err": d.get("err", 0.0) + lc_stats.get("err", 0.0) + pct.get("err", 0.0),
+            "heal_bonus": pct.get("heal_bonus", 0.0),
+            "shield_bonus": pct.get("shield_bonus", 0.0),
+            "dmg_reduction": pct.get("dmg_reduction", 0.0),
+            "effect_hit": pct.get("effect_hit", 0.0),
+        }
+
+    out = _calc()
+    applied = [False] * len(conds)
+    for _ in range(4):
+        changed = False
+        for i, cd in enumerate(conds):
+            if applied[i]:
+                continue
+            stat = cd.get("stat", "")
+            if stat not in out:
+                stat = key_map.get(stat, stat)
+            cur = out.get(stat)
+            if cur is None:
+                continue
+            ok = True
+            if "gte" in cd:
+                ok = ok and cur >= cd["gte"]
+            if "gt" in cd:
+                ok = ok and cur > cd["gt"]
+            if "lte" in cd:
+                ok = ok and cur <= cd["lte"]
+            if "lt" in cd:
+                ok = ok and cur < cd["lt"]
+            if not ok:
+                continue
+            applied[i] = True
+            changed = True
+            for k, v in cd.get("stats", {}).items():
+                if k.startswith("elem_dmg_"):
+                    u.elem_bonus[k[9:]] = u.elem_bonus.get(k[9:], 0.0) + v
+                elif k in stat_keys:
+                    pct[k] = pct.get(k, 0.0) + v
+        if not changed:
+            break
+        out = _calc()
+    return out
 
 def make_ally(data: Dict[str, Any], overrides: Dict[str, Any], lc: Optional[Dict[str, Any]]) -> Unit:
     d = copy.deepcopy(data)
@@ -1600,32 +1686,41 @@ def make_enemy(data: Dict[str, Any], opts: Dict[str, Any]) -> Unit:
     return e
 
 
-def print_help_text(db_c, db_e, db_l):
-    print("崩坏：星穹铁道 · 纯文本战斗模拟器")
+def print_help_text(db_c, db_e, db_l, n_relics=None):
+    print("崩坏：星穹铁道 · 纯文本战斗模拟器（Python 命令行版 v" + APP_VERSION + "）")
     print("=" * 62)
     print("用法示例：")
     print('  python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂"')
     print('  python3 sim.py "黄泉, 椒丘, 佩拉, 加拉赫" --enemy "砂金" --cycles 6')
     print('  python3 sim.py "希儿, 布洛妮娅, 停云, 白露" --log full --eidolon "希儿=6,布洛妮娅=1"')
-    print('  python3 sim.py "自定义角色" --custom my_data.json --write-custom')
+    print('  python3 sim.py "流萤" --relic "流萤=荡除蠹灾的铁骑4+盗贼公国塔利亚2"')
+    print('  python3 sim.py --list char        # 查看全部角色与核实状态')
+    print('  python3 sim.py --list relic       # 查看 64 套遗器/位面饰品')
+    print('  python3 sim.py "自定义角色" --custom my_data.json --json')
     print()
     print("常用参数：")
-    print("  --enemy 名字          敌人名（默认：标准靶子）")
+    print("  --enemy 名字          敌人名（默认：标准靶子，可用逗号指定多个）")
     print("  --cycles N            最大轮次（默认 10，1轮=150 AV）")
     print("  --hp N / --def N / --res N / --tough N / --weak 火,物理   覆盖敌人参数")
     print("  --eidolon 角色=6,...  指定星魂")
-    print("  --lc 角色=光锥名,...  指定光锥")
+    print("  --lc 角色=光锥名,...  指定光锥（不带“角色=”则对全队生效）")
     print("  --log none|brief|full 战报详细度")
     print("  --json                输出 JSON 结果")
-    print("  --list [char|enemy|lc] 列出全部可用名称")
+    print("  --list [char|enemy|lc|relic] 列出全部可用名称")
+    print("  --print-char 角色名   打印该角色完整数据与机制（JSON）")
+    print("  --dump                导出当前全角色数据为 JSON 模板")
     print("  --custom FILE         载入自定义角色/敌人/光锥 JSON（深度合并）")
-    print("  --relic 角色=套装4+饰品2  指定遗器套装与位面饰品")
+    print("  --relic 角色=套装4+饰品2  指定遗器套装（内圈写“内圈名2”）与位面饰品")
     print("  --relic-main 角色=衣,鞋,球,绳  指定主词条")
     print("  --no-relic            关闭遗器，退回通用折算")
     print("  --seed N              随机种子（默认 42）")
     print("  --roll-crit           启用随机暴击（默认期望伤害）")
+    print("  --policy FILE.pt      加载训练好的 RL 策略网络替代内置决策（仅 Python 版）")
+    print("  --version             显示版本号")
     print()
-    print(f"已收录角色 {len(db_c)} 名 · 敌人 {len(db_e)} 种 · 光锥 {len(db_l)} 种")
+    extra = f" · 遗器/位面饰品 {n_relics} 套" if n_relics else ""
+    n_chars = sum(1 for k in db_c if not k.startswith("_"))
+    print(f"已收录角色 {n_chars} 名{extra} · 敌人 {len(db_e)} 种 · 光锥 {len(db_l)} 种")
 
 
 # ---------------------------------------------------------------- 战报渲染
@@ -1716,7 +1811,7 @@ def main(argv=None):
     p.add_argument("--level", type=int, default=80)
     p.add_argument("--log", choices=["none", "brief", "full"], default="brief")
     p.add_argument("--json", action="store_true", help="以 JSON 输出结果")
-    p.add_argument("--list", choices=["char", "enemy", "lc"], nargs="?", const="char")
+    p.add_argument("--list", choices=["char", "enemy", "lc", "relic"], nargs="?", const="char")
     p.add_argument("--custom", default="", help="自定义 JSON 数据路径")
     p.add_argument("--print-char", default="", help="打印某角色完整数据与机制（JSON）")
     p.add_argument("--dump", action="store_true", help="导出当前全角色数据为 JSON 模板")
@@ -1726,8 +1821,13 @@ def main(argv=None):
     p.add_argument("--no-relic", action="store_true", help="关闭遗器套装，退回默认平均折算")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--roll-crit", action="store_true")
+    p.add_argument("--version", action="store_true", help="显示版本号")
     p.add_argument("--help", "-h", action="store_true")
     args, unknown = p.parse_known_args(argv)
+
+    if args.version:
+        print("starrail-sim " + APP_VERSION)
+        return 0
 
     db_c = load_json(os.path.join(DATA_DIR, "characters.json"), {})
     db_e = load_json(os.path.join(DATA_DIR, "enemies.json"), {})
@@ -1761,8 +1861,10 @@ def main(argv=None):
         n = resolve_name(args.print_char, idx_c, "角色")
         print(json.dumps(idx_c[norm(n)], ensure_ascii=False, indent=2))
         return 0
+    rdb_meta = load_json(os.path.join(DATA_DIR, "relics.json"), {})
+    n_relics = len(rdb_meta.get("sets", {}))
     if args.help or (not args.team and not args.list):
-        print_help_text(db_c, db_e, db_l)
+        print_help_text(db_c, db_e, db_l, n_relics)
         return 0
     if args.list:
         if args.list == "char":
@@ -1772,6 +1874,11 @@ def main(argv=None):
         elif args.list == "enemy":
             for k, v in db_e.items():
                 print(f"{v['name']:<24}HP {fmt_num(v.get('hp',0)):<10} 弱:{','.join(v.get('weakness',[]))}")
+        elif args.list == "relic":
+            for k, v in (rdb_meta.get("sets") or {}).items():
+                typ = "内圈" if v.get("type") == "planar" else "外圈"
+                desc = re.sub(r"\s+", " ", v.get("desc", ""))[:46]
+                print(f"{v.get('name', k):<22}{typ:<6} {v.get('precision',''):<10} {desc}")
         else:
             for k, v in db_l.items():
                 print(f"{v['name']:<24}{v.get('path','')}  {v.get('desc','')[:40]}")
@@ -1826,7 +1933,7 @@ def main(argv=None):
     # 解析敌人
     if args.enemy:
         enames = [x.strip() for x in re.split(r"[,，、]+", args.enemy) if x.strip()]
-        edatas = [idx_e[norm(resolve_name(x, idx_e, "敌人"))] for x in enames]
+        edatas = [copy.deepcopy(idx_e[norm(resolve_name(x, idx_e, "敌人"))]) for x in enames]
     else:
         edatas = [idx_e[norm("标准靶子")]]
     if args.hp is not None:
