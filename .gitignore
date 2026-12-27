@@ -1,0 +1,20 @@
+# 构建产物
+app/build/
+app/*.idsig
+*.idsig
+*.apk.tmp
+
+# 签名密钥（切勿入库）
+*.keystore
+*.jks
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,541 @@
+{
+  "_meta": {
+    "version": "v4.7 参考值",
+    "note": "遗器套装数值基于公开资料建模，precision=approx 的为近似效果；所有数值可通过自定义 JSON 或角色 final_stats 覆盖。未指定遗器时使用默认平均遗器折算 DEFAULT_GEAR。",
+    "main_stat_keys": [
+      "body",
+      "boots",
+      "orb",
+      "rope"
+    ],
+    "usage": "角色配置 relics: {\"4pc\": \"套装名\", \"2pc\": \"位面饰品名\", \"main\": {\"body\": \"暴击率\", \"boots\": \"速度\", \"orb\": \"攻击力%\", \"rope\": \"能量恢复\"}, \"substats\": {...}}"
+  },
+  "main_values": {
+    "暴击率": 0.324,
+    "暴击伤害": 0.648,
+    "攻击力%": 0.432,
+    "生命值%": 0.432,
+    "防御力%": 0.432,
+    "治疗加成": 0.359,
+    "击破特攻": 0.648,
+    "效果命中": 0.432,
+    "属性增伤": 0.432,
+    "速度": 25.0,
+    "能量恢复": 0.194,
+    "攻击力固定": 311.0,
+    "生命值固定": 705.0
+  },
+  "main_options": {
+    "body": [
+      "暴击率",
+      "暴击伤害",
+      "攻击力%",
+      "生命值%",
+      "防御力%",
+      "治疗加成",
+      "击破特攻",
+      "效果命中"
+    ],
+    "boots": [
+      "速度",
+      "攻击力%",
+      "生命值%",
+      "防御力%",
+      "击破特攻"
+    ],
+    "orb": [
+      "攻击力%",
+      "生命值%",
+      "防御力%",
+      "属性增伤",
+      "击破特攻"
+    ],
+    "rope": [
+      "能量恢复",
+      "攻击力%",
+      "生命值%",
+      "防御力%",
+      "击破特攻"
+    ]
+  },
+  "default_substats": {
+    "crit_rate": 0.24,
+    "crit_dmg": 0.48,
+    "atk": 0.28,
+    "spd": 8.0,
+    "break_eff": 0.2,
+    "hp": 0.25,
+    "def": 0.15,
+    "err": 0.0
+  },
+  "sets": {
+    "炽烈火匠": {
+      "name": "炽烈火匠",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_火": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.2,
+            "name": "火匠·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：火伤+15%；4件：对弱点击破目标伤害+20%"
+    },
+    "幽囚者的沉沦": {
+      "name": "幽囚者的沉沦",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_量子": 0.1
+        }
+      },
+      "4pc": {
+        "stats": {
+          "def": -0.1
+        },
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.2,
+            "name": "沉沦·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：量子伤+10%；4件：攻击时忽略目标10%防御，击破后量子伤+20%"
+    },
+    "冰风堡垒的卫士": {
+      "name": "冰风堡垒的卫士",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_冰": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.25,
+            "name": "冰风·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：冰伤+15%；4件：对击破目标伤害+25%"
+    },
+    "雷鸣轰鸣的荒原": {
+      "name": "雷鸣轰鸣的荒原",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_雷": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.2,
+            "name": "雷鸣·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：雷伤+15%；4件：对击破或感电目标伤害+20%"
+    },
+    "风举云摇的旅人": {
+      "name": "风举云摇的旅人",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_风": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.25,
+            "name": "风旅·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：风伤+15%；4件：对击破目标伤害+25%"
+    },
+    "虚数之梦的织者": {
+      "name": "虚数之梦的织者",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_虚数": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.25,
+            "name": "虚织·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：虚数伤+15%；4件：对击破目标伤害+25%"
+    },
+    "街头悍匪的拳套": {
+      "name": "街头悍匪的拳套",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "elem_dmg_物理": 0.1
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "vs_broken",
+            "bonus_dmg": 0.25,
+            "name": "悍匪·击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：物理伤+10%；4件：对击破目标伤害+25%"
+    },
+    "荡除蠹灾的铁骑": {
+      "name": "荡除蠹灾的铁骑",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "break_eff": 0.25
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "super_break_vs_broken",
+            "bonus_dmg": 0.5,
+            "name": "铁骑·超击破增伤"
+          }
+        ]
+      },
+      "desc": "2件：击破特攻+25%；4件：对击破状态目标的超击破伤害大幅提高（参考 +50%）"
+    },
+    "无名浪客的遗痕": {
+      "name": "无名浪客的遗痕",
+      "type": "relic",
+      "precision": "approx",
+      "2pc": {
+        "stats": {
+          "atk": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "dot_bonus",
+            "bonus_dmg": 0.3,
+            "name": "浪客·持续伤害"
+          }
+        ]
+      },
+      "desc": "2件：攻击力+15%；4件：造成的持续伤害提高（参考 +30%），Dot 队核心"
+    },
+    "苍穹战线格拉默": {
+      "name": "苍穹战线格拉默",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "atk": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "follow_up_bonus",
+            "bonus_dmg": 0.3,
+            "name": "格拉默·追击增伤"
+          }
+        ]
+      },
+      "desc": "2件：攻击力+15%；4件：追加攻击伤害+30%，追击队核心"
+    },
+    "无残响的追猎": {
+      "name": "无残响的追猎",
+      "type": "relic",
+      "precision": "approx",
+      "2pc": {
+        "stats": {
+          "crit_rate": 0.08
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "ult_follow_crit_dmg",
+            "bonus_dmg": 0.25,
+            "name": "追猎·终结与追击暴伤"
+          }
+        ]
+      },
+      "desc": "2件：暴击率+8%；4件：终结技与追加攻击伤害提高（参考 +25%）"
+    },
+    "骇域漫游的信使": {
+      "name": "骇域漫游的信使",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "spd": 0.12
+        }
+      },
+      "4pc": {
+        "mechs": [
+          {
+            "trigger": "on_ult",
+            "kind": "advance",
+            "target": "allies",
+            "val": 0.2,
+            "name": "信使·全队拉条"
+          }
+        ]
+      },
+      "desc": "2件：速度+12%；4件：施放终结技后全队行动提前20%"
+    },
+    "云无留迹的过客": {
+      "name": "云无留迹的过客",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "heal_bonus": 0.1
+        }
+      },
+      "4pc": {
+        "mechs": [
+          {
+            "trigger": "on_combat_start",
+            "kind": "sp",
+            "val": 1,
+            "name": "过客·开局战技点"
+          }
+        ]
+      },
+      "desc": "2件：治疗量+10%；4件：战斗开始时额外回复1点战技点"
+    },
+    "不老者的仙舟": {
+      "name": "不老者的仙舟",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "hp": 0.12
+        }
+      },
+      "4pc": {
+        "mechs": [
+          {
+            "trigger": "on_combat_start",
+            "kind": "buff",
+            "target": "allies",
+            "stats": {
+              "atk": 0.08
+            },
+            "name": "仙舟·全队攻击",
+            "av": 99999
+          }
+        ]
+      },
+      "desc": "2件：生命上限+12%；4件：全队攻击力+8%"
+    },
+    "净庭教宗的圣骑士": {
+      "name": "净庭教宗的圣骑士",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "shield_bonus": 0.15
+        }
+      },
+      "4pc": {
+        "stats": {
+          "def": 0.15
+        }
+      },
+      "desc": "2件：护盾量+15%；4件：防御力+15%"
+    },
+    "戍卫风雪的铁卫": {
+      "name": "戍卫风雪的铁卫",
+      "type": "relic",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "dmg_reduction": 0.15
+        }
+      },
+      "4pc": {
+        "dynamic": [
+          {
+            "id": "low_hp_reduction",
+            "val": 0.3,
+            "name": "铁卫·低血减伤"
+          }
+        ]
+      },
+      "desc": "2件：受到伤害-15%；4件：生命低于30%时额外减伤"
+    },
+    "停转的萨尔索图": {
+      "name": "停转的萨尔索图",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "crit_rate": 0.08
+        },
+        "dynamic": [
+          {
+            "id": "crit_gate_ult_follow",
+            "gate": 0.5,
+            "bonus_dmg": 0.15,
+            "name": "萨尔索图·终结追击"
+          }
+        ]
+      },
+      "desc": "暴击率+8%；暴击率≥50%时终结技与追加攻击伤害+15%"
+    },
+    "盗贼公国塔利亚": {
+      "name": "盗贼公国塔利亚",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "break_eff": 0.16
+        },
+        "dynamic": [
+          {
+            "id": "vs_broken_super",
+            "bonus_dmg": 0.3,
+            "name": "塔利亚·击破增幅"
+          }
+        ]
+      },
+      "desc": "击破特攻+16%；对击破目标伤害额外提高（参考 +30%）"
+    },
+    "泛银河商业公司": {
+      "name": "泛银河商业公司",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "break_eff": 0.1,
+          "effect_hit": 0.1
+        },
+        "dynamic": [
+          {
+            "id": "effect_hit_to_break",
+            "val": 0.5,
+            "name": "公司·命中转击破"
+          }
+        ]
+      },
+      "desc": "效果命中+10%，击破特攻+10%，并按效果命中额外转化击破特攻"
+    },
+    "生命的翁瓦克": {
+      "name": "生命的翁瓦克",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "err": 0.05
+        },
+        "mechs": [
+          {
+            "trigger": "on_combat_start",
+            "kind": "advance",
+            "target": "self",
+            "val": 0.4,
+            "name": "翁瓦克·开局拉条"
+          }
+        ]
+      },
+      "desc": "能量恢复效率+5%；战斗开始时行动提前40%"
+    },
+    "繁星竞技场": {
+      "name": "繁星竞技场",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "crit_rate": 0.08
+        },
+        "dynamic": [
+          {
+            "id": "basic_crit_dmg",
+            "bonus_dmg": 0.2,
+            "name": "竞技场·普攻增伤"
+          }
+        ]
+      },
+      "desc": "暴击率+8%；普攻伤害提高（参考 +20%）"
+    },
+    "梦想之地皮诺康尼": {
+      "name": "梦想之地皮诺康尼",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "mechs": [
+          {
+            "trigger": "on_combat_start",
+            "kind": "buff",
+            "target": "allies",
+            "stats": {
+              "atk": 0.12
+            },
+            "name": "匹诺康尼·全队攻击",
+            "av": 99999
+          }
+        ]
+      },
+      "desc": "同谐/虚无装备时全队攻击力+12%"
+    },
+    "筑城者的贝洛伯格": {
+      "name": "筑城者的贝洛伯格",
+      "type": "planar",
+      "precision": "reference",
+      "2pc": {
+        "stats": {
+          "def": 0.15,
+          "shield_bonus": 0.15
+        }
+      },
+      "desc": "防御力+15%，护盾量+15%"
+    },
+    "多流形弦月": {
+      "name": "多流形弦月",
+      "type": "planar",
+      "precision": "approx",
+      "2pc": {
+        "dynamic": [
+          {
+            "id": "dot_bonus",
+            "bonus_dmg": 0.14,
+            "name": "弦月·持续伤害"
+          }
+        ]
+      },
+      "desc": "造成的持续伤害提高（参考 +14%）"
+    }
+  }
+}

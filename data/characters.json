@@ -1,0 +1,9562 @@
+{
+  "_meta": {
+    "version": "2026-12 (v4.7)",
+    "count": 94,
+    "precision_note": "precision=reference 的角色机制与技能形态基于公开资料建模；precision=approx 的角色为按命途/属性与已公开机制搭建的参数化近似。所有倍率、面板、机制均可在自定义 JSON 中逐字段覆盖。",
+    "stat_keys": {
+      "panel": [
+        "hp",
+        "atk",
+        "def",
+        "spd",
+        "crit_rate",
+        "crit_dmg",
+        "break_eff",
+        "err"
+      ],
+      "damage": [
+        "dmg",
+        "elem_dmg_物理",
+        "elem_dmg_火",
+        "elem_dmg_冰",
+        "elem_dmg_雷",
+        "elem_dmg_风",
+        "elem_dmg_量子",
+        "elem_dmg_虚数",
+        "break_dmg",
+        "break_efficiency",
+        "heal_bonus",
+        "shield_bonus",
+        "res_pen"
+      ],
+      "enemy_debuff": [
+        "def",
+        "vuln",
+        "dmg_taken",
+        "res",
+        "break_vuln",
+        "atk"
+      ],
+      "defense": [
+        "dmg_reduction"
+      ]
+    },
+    "relics_note": "默认启用 default_relics 推荐遗器套装与主副词条；动态天赋增幅见 dynamic 字段；机制标签见 tags 字段。",
+    "verified_count": 7,
+    "verified_names": [
+      "流萤",
+      "忘归人",
+      "阮•梅",
+      "黄泉",
+      "希儿",
+      "花火",
+      "卡芙卡"
+    ],
+    "verification_note": "verified=true 的角色面板/技能/能量上限已按 BWIKI 角色图鉴核对并附来源链接；verified=false 为参考近似。所有角色均支持在应用内自行填写完整面板与技能参数。"
+  },
+  "希儿": {
+    "name": "希儿",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "量子",
+    "hp": 931,
+    "atk": 640,
+    "def": 363,
+    "spd": 115,
+    "crit_rate": 0.22,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 20,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "归刃·加速",
+          "stats": {
+            "spd": 0.25
+          },
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.25,
+      "hits": 1,
+      "tough": 30,
+      "target": "single",
+      "energy": 5,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "增幅状态",
+          "stats": {
+            "dmg": 0.8
+          },
+          "actions": 1
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "量子/巡猎。消灭敌人立即触发「再现」获得额外行动并进入增伤80%的增幅状态；终结技进入增幅状态；普攻后行动提前20%，战技附加25%加速。",
+    "mechs": [
+      {
+        "trigger": "on_kill",
+        "kind": "extra_action",
+        "val": 1,
+        "name": "再现"
+      },
+      {
+        "trigger": "on_kill",
+        "kind": "buff",
+        "target": "self",
+        "name": "再现·增幅",
+        "stats": {
+          "dmg": 0.8
+        },
+        "actions": 1
+      },
+      {
+        "trigger": "on_basic",
+        "kind": "advance",
+        "target": "self",
+        "val": 0.2,
+        "name": "涟漪"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Seele"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "target_hp_below",
+        "val": 0.15,
+        "threshold": 0.8,
+        "name": "斩尽·残血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/希儿",
+    "data_note": "已按 BWIKI 核对：白板931/640/363/115、能量上限120、普攻100%/削韧10、战技220%/削韧20、终结技425%/削韧30、再现增伤80%。"
+  },
+  "丹恒": {
+    "name": "丹恒",
+    "rarity": 4,
+    "path": "巡猎",
+    "element": "风",
+    "hp": 903,
+    "atk": 654,
+    "def": 413,
+    "spd": 112,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.8,
+      "hits": 1,
+      "tough": 70,
+      "sp": -1,
+      "energy": 30,
+      "target": "single"
+    },
+    "ult": {
+      "mul": 4.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "单体风伤与高削韧，击破风化后推条。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "self",
+        "name": "「引枪」",
+        "stats": {
+          "elem_dmg_风": 0.22
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "delay",
+        "target": "enemies",
+        "val": 0.2,
+        "name": "推条"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Dan Heng"
+    ],
+    "tags": [],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "风举云摇的旅人",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "素裳": {
+    "name": "素裳",
+    "rarity": 4,
+    "path": "巡猎",
+    "element": "物理",
+    "hp": 903,
+    "atk": 654,
+    "def": 413,
+    "spd": 112,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 70,
+      "sp": -1,
+      "energy": 30,
+      "target": "single"
+    },
+    "ult": {
+      "mul": 4.2,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "击破弱点后行动提前、回复战技点并增伤。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "advance",
+        "target": "self",
+        "val": 0.35,
+        "name": "拉条"
+      },
+      {
+        "trigger": "on_break",
+        "kind": "sp",
+        "val": 1,
+        "name": "战技点"
+      },
+      {
+        "trigger": "on_break",
+        "kind": "buff",
+        "target": "self",
+        "name": "剑势",
+        "stats": {
+          "dmg": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Sushang"
+    ],
+    "tags": [
+      "advance",
+      "sp_generator"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "街头悍匪的拳套",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "彦卿": {
+    "name": "彦卿",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "冰",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 116,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.65,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.7,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "剑匣",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.2,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "「剑匣」叠层提供高额冰伤与暴击，受击会损失层数，终结技回满。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "剑匣·暴击",
+        "stats": {
+          "crit_rate": 0.15
+        },
+        "stacks": 5,
+        "max_stacks": 5,
+        "actions": 99
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "charge",
+        "tag": "剑匣",
+        "val": 5,
+        "max": 5
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Yanqing"
+    ],
+    "tags": [],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "冰风堡垒的卫士",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "三月七·巡猎": {
+    "name": "三月七·巡猎",
+    "rarity": 4,
+    "path": "巡猎",
+    "element": "虚数",
+    "hp": 903,
+    "atk": 654,
+    "def": 413,
+    "spd": 110,
+    "crit_rate": 0.16,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.6,
+      "hits": 1,
+      "tough": 65,
+      "sp": -1,
+      "energy": 30,
+      "target": "single"
+    },
+    "ult": {
+      "mul": 4.4,
+      "hits": 1,
+      "tough": 70,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "虚数巡猎形态，对单体高削韧并挂易伤，终结技追加一箭。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "target",
+        "name": "弓弦",
+        "stats": {
+          "vuln": 0.18
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "follow_up",
+        "mul": 0.8,
+        "target": "single",
+        "tag": "追星",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "三月七(巡猎)",
+      "三月七巡猎",
+      "March 7th (The Hunt)"
+    ],
+    "tags": [
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "虚数之梦的织者",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "托帕&账账": {
+    "name": "托帕&账账",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "火",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 112,
+    "crit_rate": 0.16,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "负债证明",
+          "stats": {
+            "vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.2,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "召唤「账账」协同追击，给敌人挂「负债证明」使其受到的伤害提高。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "账账",
+        "mul": 0.9,
+        "sm_target": "single",
+        "tag": "账账突袭",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 20,
+        "note": "每 2 次行动追击一次",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "债务结算",
+        "stats": {
+          "dmg": 0.25
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "托帕",
+      "托帕X账账",
+      "Topaz",
+      "Topaz & Numby"
+    ],
+    "tags": [
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "真理医生": {
+    "name": "真理医生",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "虚数",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 105,
+    "crit_rate": 0.18,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "智识剖析",
+          "stats": {
+            "def": -0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "队友施加负面效果后追加「推断」攻击，目标负面越多伤害越高；终结技挂高伤剖析。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.85,
+        "target": "single",
+        "tag": "天赋·追加推断",
+        "hits": 1,
+        "tough": 25,
+        "super_break": 0.0,
+        "then": [
+          {
+            "trigger": "always",
+            "kind": "debuff",
+            "target": "enemies",
+            "name": "剖析",
+            "stats": {
+              "def": -0.1
+            },
+            "stacks": 1,
+            "max_stacks": 1,
+            "actions": 2
+          }
+        ]
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "条文",
+        "stats": {
+          "crit_dmg": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Dr. Ratio",
+      "真理"
+    ],
+    "tags": [
+      "follow_up",
+      "def_down"
+    ],
+    "dynamic": [
+      {
+        "id": "per_debuff",
+        "per": 0.12,
+        "name": "才华·负面增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "貊泽": {
+    "name": "貊泽",
+    "rarity": 4,
+    "path": "巡猎",
+    "element": "雷",
+    "hp": 903,
+    "atk": 654,
+    "def": 413,
+    "spd": 112,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.5,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "潜行",
+          "stats": {
+            "crit_rate": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.0,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "战技潜行后触发高倍率现身追击，适合补刀与削韧。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 1.6,
+        "target": "single",
+        "tag": "现身一击",
+        "hits": 1,
+        "tough": 40,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Moze"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "波提欧": {
+    "name": "波提欧",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "物理",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 110,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.55,
+    "break_eff": 0.6,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 75,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "好东西",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.0,
+      "hits": 1,
+      "tough": 80,
+      "target": "single",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "牛仔宣言",
+          "stats": {
+            "break_eff": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "「好东西」叠层后强化枪击，极度依赖弱点击破，击破瞬间追加高伤。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "debuff",
+        "target": "enemies",
+        "name": "击破标记",
+        "stats": {
+          "vuln": 0.25
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      },
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 1.5,
+        "target": "single",
+        "tag": "枪击·击破",
+        "hits": 1,
+        "tough": 30,
+        "super_break": 1.2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Boothill"
+    ],
+    "tags": [
+      "super_break",
+      "break_efficiency",
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "好东西",
+        "per": 0.08,
+        "name": "好东西·蓄力增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "飞霄": {
+    "name": "飞霄",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "风",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 115,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.3,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single"
+    },
+    "ult": {
+      "mul": 3.4,
+      "hits": 1,
+      "tough": 70,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "「飞黄」积满 6 层后自动发动「天击」全体追加攻击，队友攻击/终结技均可充能。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "charge",
+        "tag": "飞黄",
+        "val": 2,
+        "max": 6
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "charge",
+        "tag": "飞黄",
+        "val": 3,
+        "max": 6
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "「天击」蓄势",
+        "stats": {
+          "dmg": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      },
+      {
+        "trigger": "on_turn_start",
+        "kind": "custom",
+        "id": "feixiao_ult",
+        "check": "飞黄"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Feixiao"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "飞黄",
+        "per": 0.04,
+        "name": "飞黄·增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "Archer": {
+    "name": "Archer",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "量子",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 108,
+    "crit_rate": 0.22,
+    "crit_dmg": 0.65,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 55,
+      "sp": 0,
+      "energy": 30,
+      "target": "single"
+    },
+    "ult": {
+      "mul": 3.8,
+      "hits": 1,
+      "tough": 70,
+      "target": "single",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "无限箭制",
+          "stats": {
+            "crit_dmg": 0.5
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "不消耗战技点的连射弓手，攒「箭矢」后在终结技回合倾泻大量箭矢。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 1.1,
+        "target": "single",
+        "tag": "连射",
+        "hits": 2,
+        "tough": 25,
+        "super_break": 0.0
+      },
+      {
+        "trigger": "on_ally_skill",
+        "kind": "charge",
+        "tag": "箭矢",
+        "val": 1,
+        "max": 7
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Archer",
+      "卫宫"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "不死途": {
+    "name": "不死途",
+    "rarity": 5,
+    "path": "巡猎",
+    "element": "雷",
+    "hp": 1050,
+    "atk": 760,
+    "def": 480,
+    "spd": 114,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "线索",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.2,
+      "hits": 1,
+      "tough": 60,
+      "target": "single",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "侦探式蓄「线索」，线索越多暴击与追加伤害越高。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "推理",
+        "stats": {
+          "crit_rate": 0.06
+        },
+        "stacks": 5,
+        "max_stacks": 5,
+        "actions": 99
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 1.2,
+        "target": "single",
+        "tag": "追猎",
+        "hits": 1,
+        "tough": 30,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Ashveil"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "雷鸣轰鸣的荒原",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "丹恒·饮月": {
+    "name": "丹恒·饮月",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "虚数",
+    "hp": 1320,
+    "atk": 740,
+    "def": 600,
+    "spd": 101,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": 0,
+      "energy": 0,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "逆鳞",
+          "val": 2,
+          "max": 3
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "custom",
+          "id": "dhil_enhance"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.0,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "charge",
+          "tag": "逆鳞",
+          "val": 2,
+          "max": 3
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "战技攒「逆鳞」点数，消耗点数释放 1~3 段强化普攻，削韧与倍率极高。",
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "龙吟",
+        "stats": {
+          "elem_dmg_虚数": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "饮月",
+      "丹恒饮月",
+      "Dan Heng · Imbibitor Lunae"
+    ],
+    "tags": [
+      "sp_heavy"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "逆鳞",
+        "per": 0.06,
+        "name": "逆鳞·蓄力增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "虚数之梦的织者",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "丹恒·腾荒": {
+    "name": "丹恒·腾荒",
+    "rarity": 5,
+    "path": "存护",
+    "element": "物理",
+    "hp": 1500,
+    "atk": 560,
+    "def": 720,
+    "spd": 102,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.6,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 40,
+      "target": "allies",
+      "energy": 0
+    },
+    "ai": "tank",
+    "desc": "存护形态：为全队提供护盾与减伤，并召唤伴生单位协同作战。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "护龙",
+        "mul": 0.7,
+        "sm_target": "single",
+        "tag": "龙护协同",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 15,
+        "note": "每两次行动协战并为全队提供护盾",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "腾荒守护",
+        "stats": {
+          "dmg_reduction": 0.12
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "丹恒腾荒",
+      "Dan Heng • Permansor Terrae"
+    ],
+    "tags": [
+      "follow_up",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "净庭教宗的圣骑士",
+      "2pc": "筑城者的贝洛伯格",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "防御力%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "Saber": {
+    "name": "Saber",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "风",
+    "hp": 1320,
+    "atk": 700,
+    "def": 600,
+    "spd": 103,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "炉心",
+          "val": 1,
+          "max": 3
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.8,
+      "hits": 1,
+      "tough": 90,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "self",
+          "val": 0.3,
+          "name": "拉条"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "约定之剑",
+          "stats": {
+            "dmg": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "积攒「炉心」强化剑技，终结技高爆发并自我拉条。",
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "follow_up",
+        "mul": 1.0,
+        "target": "single",
+        "tag": "誓约回响",
+        "hits": 1,
+        "tough": 25,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Saber",
+      "阿尔托莉雅"
+    ],
+    "tags": [
+      "follow_up",
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "风举云摇的旅人",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "万敌": {
+    "name": "万敌",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "虚数",
+    "hp": 1700,
+    "atk": 690,
+    "def": 620,
+    "spd": 100,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.5,
+      "hits": 1,
+      "tough": 65,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "血仇",
+          "val": 2,
+          "max": 10
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "弑王",
+          "stats": {
+            "dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.0,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "shield",
+          "target": "self",
+          "mul": 0.8,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "高血量「不死」战士，自带免死与减伤，以「血仇」层数换取高额虚数伤害。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "death_save",
+        "val": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "不死之身",
+        "stats": {
+          "dmg_reduction": 0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "debuff",
+        "target": "enemies",
+        "name": "纷争烙印",
+        "stats": {
+          "vuln": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Mydei",
+      "迈德漠斯"
+    ],
+    "tags": [
+      "vuln",
+      "shield"
+    ],
+    "dynamic": [
+      {
+        "id": "self_hp_below",
+        "val": 0.3,
+        "threshold": 0.6,
+        "name": "血仇·低血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "虚数之梦的织者",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "云璃": {
+    "name": "云璃",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "物理",
+    "hp": 1320,
+    "atk": 700,
+    "def": 600,
+    "spd": 100,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 65,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "self",
+          "mul": 0.9,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "剑意",
+          "stats": {
+            "crit_dmg": 0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "格挡反击型毁灭：被攻击时拉条并发动强力物理反击，终结技大幅强化反击暴伤。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Yunli"
+    ],
+    "counter_on_hit": 0.3,
+    "counter_mul": 1.5,
+    "counter_tough": 40,
+    "tags": [
+      "follow_up",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "克拉拉": {
+    "name": "克拉拉",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "物理",
+    "hp": 1450,
+    "atk": 700,
+    "def": 650,
+    "spd": 96,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "self",
+          "mul": 0.9,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "史瓦罗守护",
+          "stats": {
+            "dmg_reduction": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "自带嘲讽，受击后由史瓦罗反击并获得行动提前，越挨打越强。",
+    "mechs": [
+      {
+        "trigger": "on_hit_taken",
+        "kind": "advance",
+        "target": "self",
+        "val": 0.1,
+        "name": "拉条"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Clara"
+    ],
+    "counter_on_hit": 0.2,
+    "counter_mul": 1.0,
+    "counter_tough": 30,
+    "tags": [
+      "follow_up",
+      "advance",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "刃": {
+    "name": "刃",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "风",
+    "hp": 1500,
+    "atk": 700,
+    "def": 600,
+    "spd": 100,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 0,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": 0,
+      "energy": 35,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "「死兆」",
+          "stats": {
+            "dmg": 0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "enhance_basic",
+          "mul": 2.6,
+          "tough": 60,
+          "tag": "强化普攻·刃",
+          "val": 1
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "blast",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "魔身",
+          "stats": {
+            "dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "以自身生命为代价换取强化普攻与追加攻击，血量越低伤害越高（以「死兆」增伤近似）。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 0.9,
+        "target": "single",
+        "tag": "「死兆」追加",
+        "hits": 1,
+        "tough": 25,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Blade",
+      "Ren"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [
+      {
+        "id": "self_hp_below",
+        "val": 0.35,
+        "threshold": 0.5,
+        "name": "魔身·低血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "风举云摇的旅人",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "镜流": {
+    "name": "镜流",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "冰",
+    "hp": 1320,
+    "atk": 700,
+    "def": 600,
+    "spd": 102,
+    "crit_rate": 0.18,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "魔阴",
+          "val": 1,
+          "max": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "转魄",
+          "stats": {
+            "dmg": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.4,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "「魔阴」叠满进入「转魄」状态，大幅提高冰伤与暴击，高倍率单体爆发。",
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "月色",
+        "stats": {
+          "crit_rate": 0.25
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Jingliu"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "self_hp_below",
+        "val": 0.2,
+        "threshold": 0.5,
+        "name": "魔阴·低血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "冰风堡垒的卫士",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "虎克": {
+    "name": "虎克",
+    "rarity": 4,
+    "path": "毁灭",
+    "element": "火",
+    "hp": 1135,
+    "atk": 602,
+    "def": 516,
+    "spd": 98,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.1,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "对弱点火目标追加「砰砰」攻击，血量越低伤害越高。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 0.8,
+        "target": "single",
+        "tag": "砰砰",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.0
+      },
+      {
+        "trigger": "on_turn_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "「燃」",
+        "stats": {
+          "dmg": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Hook"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [
+      {
+        "id": "target_hp_below",
+        "val": 0.25,
+        "threshold": 0.5,
+        "name": "砰砰·残血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "炽烈火匠",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "阿兰": {
+    "name": "阿兰",
+    "rarity": 4,
+    "path": "毁灭",
+    "element": "雷",
+    "hp": 1135,
+    "atk": 602,
+    "def": 516,
+    "spd": 98,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "以损失生命换取战技强化，血量越低雷电伤害越高。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "「损伤」",
+        "stats": {
+          "dmg": 0.35
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Arlan"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "self_hp_below",
+        "val": 0.4,
+        "threshold": 0.6,
+        "name": " adverse·低血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "雷鸣轰鸣的荒原",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "米沙": {
+    "name": "米沙",
+    "rarity": 4,
+    "path": "毁灭",
+    "element": "冰",
+    "hp": 1135,
+    "atk": 602,
+    "def": 516,
+    "spd": 108,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "礼物",
+          "val": 1,
+          "max": 3
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "行动结束时按累积「礼物」层数降下冰锥追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "follow_up",
+        "mul": 0.9,
+        "target": "single",
+        "tag": "礼物·冰锥",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Misha"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "冰风堡垒的卫士",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "雪衣": {
+    "name": "雪衣",
+    "rarity": 4,
+    "path": "毁灭",
+    "element": "量子",
+    "hp": 1135,
+    "atk": 602,
+    "def": 516,
+    "spd": 100,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.4,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 65,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "破魔",
+          "stats": {
+            "break_vuln": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "击破或击杀后获得额外行动，对击破目标造成巨额量子追加伤害。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "extra_action",
+        "val": 1
+      },
+      {
+        "trigger": "on_kill",
+        "kind": "extra_action",
+        "val": 1
+      },
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 0.8,
+        "target": "single",
+        "tag": "塔量增幅",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.8
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Xueyi"
+    ],
+    "tags": [
+      "super_break",
+      "break_vuln",
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "流萤": {
+    "name": "流萤",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "火",
+    "hp": 814,
+    "atk": 523,
+    "def": 776,
+    "spd": 104,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 1.0,
+    "err": 0.0,
+    "energy_max": 240,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 20,
+      "sp": -1,
+      "energy": 0,
+      "target": "single",
+      "fixed_energy": 120.0,
+      "hp_cost_ratio": 0.4
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "single",
+      "energy": 5,
+      "custom_id": "firefly_ult_real",
+      "delay": 0.25,
+      "sp": 0
+    },
+    "ai": "dps",
+    "desc": "火/毁灭。战技耗40%最大生命并固定回50%能量、行动提前25%；终结技耗240能量进入「完全燃烧」，获得强化普攻/强化战技、速度+60、无敌弱点削韧与超击破转化。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "energy",
+        "target": "self",
+        "val": 120,
+        "name": "天赋·开局能量50%"
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "self",
+        "name": "完全燃烧预备",
+        "stats": {
+          "dmg": 0.0
+        },
+        "actions": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Firefly",
+      "萨姆",
+      "SAM"
+    ],
+    "super_break": 1.0,
+    "tags": [
+      "super_break",
+      "break_efficiency",
+      "sp_heavy"
+    ],
+    "dynamic": [
+      {
+        "id": "low_hp_reduction",
+        "val": 0.4,
+        "threshold": 0.2,
+        "name": "茧式源火中枢·减伤"
+      },
+      {
+        "id": "vs_broken",
+        "val": 0.2,
+        "name": "完全燃烧·击破伤害"
+      }
+    ],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/流萤",
+    "data_note": "已按 BWIKI 核对：白板814/523/776/104、能量上限240、普攻100%/削韧10、战技200%/削韧20、强化普攻200%/削韧15、强化战技200%+0.2×击破特攻。"
+  },
+  "吉尔伽美什": {
+    "name": "吉尔伽美什",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "雷",
+    "hp": 1320,
+    "atk": 700,
+    "def": 600,
+    "spd": 102,
+    "crit_rate": 0.14,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "王之财宝",
+          "val": 1,
+          "max": 3
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.4,
+      "hits": 4,
+      "tough": 90,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "「王之财宝」蓄力后释放多段宝具级雷伤，终结技爆发极高。",
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "follow_up",
+        "mul": 0.9,
+        "target": "single",
+        "tag": "乖离剑",
+        "hits": 3,
+        "tough": 30,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Gilgamesh",
+      "英雄王"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "雷鸣轰鸣的荒原",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "白厄": {
+    "name": "白厄",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "物理",
+    "hp": 1320,
+    "atk": 700,
+    "def": 600,
+    "spd": 103,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.3,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "火种",
+          "val": 1,
+          "max": 6
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.85,
+      "hits": 8,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0,
+      "custom_id": "phainon_ult",
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "负世",
+          "stats": {
+            "dmg": 0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 3
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "收集「火种」后终结技进入变身形态，连续 8 段高额物理打击并带免死。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "charge",
+        "tag": "火种",
+        "val": 1,
+        "max": 6
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "death_save",
+        "val": 1
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Phainon"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "火种",
+        "per": 0.05,
+        "name": "火种·增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "街头悍匪的拳套",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "开拓者·毁灭": {
+    "name": "开拓者·毁灭",
+    "rarity": 5,
+    "path": "毁灭",
+    "element": "物理",
+    "hp": 1300,
+    "atk": 700,
+    "def": 600,
+    "spd": 100,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.6,
+      "hits": 1,
+      "tough": 65,
+      "sp": 0,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": " superimposed",
+          "val": 1,
+          "max": 3
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "blast",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "战技不耗点但消耗自身生命，逐层叠加增伤，高倍率物理劈砍。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "self",
+        "name": "毁灭蓄能",
+        "stats": {
+          "dmg": 0.16
+        },
+        "stacks": 3,
+        "max_stacks": 3,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "开拓者毁灭",
+      "毁灭主",
+      "Trailblazer • Destruction"
+    ],
+    "tags": [],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "街头悍匪的拳套",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "黑塔": {
+    "name": "黑塔",
+    "rarity": 4,
+    "path": "智识",
+    "element": "冰",
+    "hp": 946,
+    "atk": 619,
+    "def": 430,
+    "spd": 100,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.7,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe"
+    },
+    "ult": {
+      "mul": 2.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "队友攻击后自动追加「冰射」群体攻击，敌人低于半血时追加伤害提升。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.7,
+        "target": "aoe",
+        "tag": "天赋·冰射",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Herta"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "姬子": {
+    "name": "姬子",
+    "rarity": 5,
+    "path": "智识",
+    "element": "火",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 100,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.25,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe"
+    },
+    "ult": {
+      "mul": 2.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "敌人被弱点击破时立刻触发全体火伤追加攻击，是击破队核心输出。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 1.3,
+        "target": "aoe",
+        "tag": "天才の炽焰",
+        "hits": 1,
+        "tough": 25,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Himeko"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "姬子·启行": {
+    "name": "姬子·启行",
+    "rarity": 5,
+    "path": "智识",
+    "element": "火",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 106,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.3,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe"
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "启行",
+          "stats": {
+            "elem_dmg_火": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "姬子强化形态：击破触发更强群体追击，并为全队提供火伤增益。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 1.6,
+        "target": "aoe",
+        "tag": "拓星余烬",
+        "hits": 1,
+        "tough": 30,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "姬子启行",
+      "Himeko • Nova"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "希露瓦": {
+    "name": "希露瓦",
+    "rarity": 4,
+    "path": "智识",
+    "element": "雷",
+    "hp": 946,
+    "atk": 619,
+    "def": 430,
+    "spd": 100,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 2.1,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "给敌人挂持续「感电」，追加攻击与击破都能维持雷伤循环。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "dot",
+        "target": "enemies",
+        "mul": 0.42,
+        "name": "感电",
+        "element": "雷",
+        "actions": 2,
+        "tough": 0,
+        "max_stacks": 1
+      },
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 0.5,
+        "target": "target",
+        "tag": "触电",
+        "hits": 1,
+        "tough": 10,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Serval"
+    ],
+    "tags": [
+      "dot_applier",
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "景元": {
+    "name": "景元",
+    "rarity": 5,
+    "path": "智识",
+    "element": "雷",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 99,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "神君随我方行动蓄力（最多 10 段），满 3 段自动降下多段雷罚。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "神君",
+        "mul": 0.85,
+        "sm_target": "single",
+        "tag": "神君",
+        "sm_trigger": "on_ally_action",
+        "per": 1,
+        "tough": 6,
+        "note": "蓄力≥3段时降下最多10段天罚",
+        "max_charge": 10,
+        "hits": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Jing Yuan"
+    ],
+    "jingyuan_charge": {
+      "basic": 1,
+      "skill": 2,
+      "ult": 3
+    },
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "青雀": {
+    "name": "青雀",
+    "rarity": 4,
+    "path": "智识",
+    "element": "量子",
+    "hp": 946,
+    "atk": 619,
+    "def": 430,
+    "spd": 98,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": 0,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "暗槓",
+          "val": 1,
+          "max": 4
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.6,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "消耗战技点摸牌，凑齐「暗槓」后打出超高倍率量子强化普攻。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "enhance_basic",
+        "mul": 3.2,
+        "tough": 90,
+        "tag": "暗槓·强化普攻",
+        "val": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Qing Que"
+    ],
+    "tags": [
+      "sp_heavy"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "银枝": {
+    "name": "银枝",
+    "rarity": 5,
+    "path": "智识",
+    "element": "物理",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 99,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast"
+    },
+    "ult": {
+      "mul": 5.2,
+      "hits": 1,
+      "tough": 100,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "蓄力「纯美」枪芒，终结技为游戏内最高倍率群攻之一。",
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "纯美",
+        "stats": {
+          "dmg": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Argenti"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "target_hp_below",
+        "val": 0.15,
+        "threshold": 0.5,
+        "name": "纯美·残血增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "街头悍匪的拳套",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "翡翠": {
+    "name": "翡翠",
+    "rarity": 5,
+    "path": "智识",
+    "element": "量子",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 103,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.1,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "慈玉",
+          "stats": {
+            "elem_dmg_量子": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "增幅",
+          "val": 2,
+          "max": 8
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "队友攻击为其充能并触发「典押」追加攻击，为全队提供量子增伤。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.65,
+        "target": "target",
+        "tag": "典押之赐",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Jade"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "大黑塔": {
+    "name": "大黑塔",
+    "rarity": 5,
+    "path": "智识",
+    "element": "冰",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 105,
+    "crit_rate": 0.14,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.9,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "诠释",
+          "val": 2,
+          "max": 4
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.5,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "队友攻击为其积攒「诠释」层数，触发全屏冰伤追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.95,
+        "target": "aoe",
+        "tag": "诠释·追加",
+        "hits": 1,
+        "tough": 25,
+        "super_break": 0.0
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "天才の演算",
+        "stats": {
+          "dmg": 0.25
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "The Herta",
+      "大黑塔"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "那刻夏": {
+    "name": "那刻夏",
+    "rarity": 5,
+    "path": "智识",
+    "element": "风",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 104,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.2,
+      "hits": 3,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe"
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "为敌人植入多属性弱点并削减全抗性，敌人越多风伤越高。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "implant_weakness",
+        "target": "enemies",
+        "elements": [
+          "物理",
+          "火",
+          "冰",
+          "雷",
+          "风",
+          "量子",
+          "虚数"
+        ]
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "debuff",
+        "target": "enemies",
+        "name": "属性解析",
+        "stats": {
+          "res": -0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      },
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "self",
+        "name": "多目标演算",
+        "stats": {
+          "dmg": 0.1
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Anaxa"
+    ],
+    "tags": [
+      "vuln"
+    ],
+    "dynamic": [
+      {
+        "id": "target_element_weak",
+        "val": 0.15,
+        "name": "属性解析·弱点增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "风举云摇的旅人",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "乱破": {
+    "name": "乱破",
+    "rarity": 5,
+    "path": "智识",
+    "element": "虚数",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 110,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.85,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 60,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe"
+    },
+    "ult": {
+      "mul": 2.6,
+      "hits": 1,
+      "tough": 90,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "忍·法帖",
+          "stats": {
+            "break_eff": 0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "超击破型智识，击破后触发全体虚数忍法追击并自我拉条。",
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "follow_up",
+        "mul": 1.4,
+        "target": "aoe",
+        "tag": "缭乱·破魔",
+        "hits": 1,
+        "tough": 30,
+        "super_break": 1.0
+      },
+      {
+        "trigger": "on_break",
+        "kind": "advance",
+        "target": "self",
+        "val": 0.2,
+        "name": "拉条"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Rappa"
+    ],
+    "tags": [
+      "super_break",
+      "break_efficiency",
+      "follow_up",
+      "advance"
+    ],
+    "dynamic": [
+      {
+        "id": "super_break_vs_broken",
+        "val": 0.2,
+        "name": "忍法·超击破增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "远坂凛": {
+    "name": "远坂凛",
+    "rarity": 5,
+    "path": "智识",
+    "element": "量子",
+    "hp": 1100,
+    "atk": 720,
+    "def": 500,
+    "spd": 104,
+    "crit_rate": 0.16,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.1,
+      "hits": 2,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "宝石",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.2,
+      "hits": 3,
+      "tough": 90,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "以宝石蓄力释放多段量子魔术，终结技多段高爆发。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 0.7,
+        "target": "single",
+        "tag": "魔术回路",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Rin Tohsaka",
+      "凛"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "开拓者·同谐": {
+    "name": "开拓者·同谐",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "虚数",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 106,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.3,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "鸣火·同谐",
+          "stats": {
+            "break_eff": 0.24,
+            "dmg": 0.12
+          },
+          "stacks": 3,
+          "max_stacks": 3,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "万象予新",
+          "stats": {
+            "break_eff": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "allies",
+          "val": 0.24,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "同谐主：叠「鸣火」全队击破特攻与增伤，终结技全队拉条。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "开拓者同谐",
+      "同谐主",
+      "Trailblazer • Harmony"
+    ],
+    "tags": [
+      "super_break",
+      "break_efficiency",
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "艾丝妲": {
+    "name": "艾丝妲",
+    "rarity": 4,
+    "path": "同谐",
+    "element": "火",
+    "hp": 1015,
+    "atk": 533,
+    "def": 473,
+    "spd": 106,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "蓄能",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0
+    },
+    "ai": "support",
+    "desc": "「蓄能」层数提高全队速度（满层 +50+），终结技全体加速并附火伤。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "custom",
+        "id": "asta_speed"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Asta"
+    ],
+    "tags": [],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "停云": {
+    "name": "停云",
+    "rarity": 4,
+    "path": "同谐",
+    "element": "雷",
+    "hp": 1015,
+    "atk": 533,
+    "def": 473,
+    "spd": 107,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "赐福",
+          "stats": {
+            "atk": 0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "雷鸣",
+          "stats": {
+            "elem_dmg_雷": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "energy",
+          "target": "allies",
+          "val": 15,
+          "name": "回能"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "energy",
+          "target": "allies",
+          "val": 50,
+          "name": "回能"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "狐火",
+          "stats": {
+            "dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "战技给全队攻击力、雷伤与回能，终结技大幅回能，是充能辅助核心。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Tingyun"
+    ],
+    "tags": [
+      "energy_battery"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "驭空": {
+    "name": "驭空",
+    "rarity": 4,
+    "path": "同谐",
+    "element": "虚数",
+    "hp": 1015,
+    "atk": 533,
+    "def": 473,
+    "spd": 104,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "弓策",
+          "stats": {
+            "atk": 0.35,
+            "crit_rate": 0.18,
+            "crit_dmg": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "天舶司",
+          "stats": {
+            "atk": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "allies",
+          "val": 0.15,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "战技为全队提供高额双暴与攻击力，终结技进一步增伤并拉条。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Yukong",
+      "驭空"
+    ],
+    "tags": [
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "布洛妮娅": {
+    "name": "布洛妮娅",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "风",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 99,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "carry",
+          "val": 1.0,
+          "name": "拉条"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "carry",
+          "name": "指挥",
+          "stats": {
+            "dmg": 0.45
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "统帅",
+          "stats": {
+            "atk": 0.2,
+            "crit_dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "战技 100% 拉条主 C 并赋予巨额增伤，普攻回复战技点，经典拉条拐。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "custom",
+        "id": "bronya_basic_sp"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Bronya"
+    ],
+    "tags": [
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "阮•梅": {
+    "name": "阮•梅",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "冰",
+    "hp": 1086,
+    "atk": 659,
+    "def": 485,
+    "spd": 104,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 130,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "弦外音",
+          "stats": {
+            "dmg": 0.32,
+            "break_efficiency": 0.5
+          },
+          "av": 450
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 5,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "结界·全抗穿透",
+          "stats": {
+            "res_pen": 0.25
+          },
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "残梅绽",
+          "stats": {
+            "break_vuln": 0.2
+          },
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.2
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "冰/同谐。战技全队增伤32%与弱点击破效率+50%；终结技展开结界提供25%全属性抗性穿透并延后击破恢复；我方击破时额外造成冰属性击破伤害。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "分型的螺旋·速度",
+        "stats": {
+          "spd": 0.1
+        },
+        "av": 99999
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "物体呼吸中",
+        "stats": {
+          "break_eff": 0.2
+        },
+        "av": 99999
+      },
+      {
+        "trigger": "on_ally_break",
+        "kind": "custom",
+        "id": "ruanmei_break_dmg"
+      },
+      {
+        "trigger": "on_turn_start",
+        "kind": "energy",
+        "target": "self",
+        "val": 5,
+        "name": "日消遐思长"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "阮梅",
+      "Ruan Mei"
+    ],
+    "desired_buffs": 2,
+    "tags": [
+      "break_efficiency",
+      "break_vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/阮•梅",
+    "data_note": "已按 BWIKI 核对：白板1086/659/485/104、能量上限130、战技+32%增伤/+50%击破效率、终结技+25%全抗穿透、天赋队友+10%速度/全队+20%击破特攻。"
+  },
+  "花火": {
+    "name": "花火",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "量子",
+    "hp": 1397,
+    "atk": 523,
+    "def": 485,
+    "spd": 101,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 110,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 30,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "carry",
+          "val": 0.5,
+          "name": "梦游鱼·拉条"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "carry",
+          "name": "谜底·暴伤",
+          "stats": {
+            "crit_dmg": 0.45
+          },
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 5,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "sp",
+          "val": 4,
+          "name": "一人千役·回点"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "谜诡",
+          "stats": {
+            "atk": 0.15
+          },
+          "av": 450
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "量子/同谐。战技拉条主C50%并提升暴伤45%+自身暴伤×24%；终结技回4战技点并施加【谜诡】；战技点上限+2，我方每耗1点全队增伤6%（最多3层）。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "sp",
+        "val": 2,
+        "name": "天赋·战技点上限+2"
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "夜想曲·攻击",
+        "stats": {
+          "atk": 0.15
+        },
+        "av": 99999
+      },
+      {
+        "trigger": "on_ally_skill",
+        "kind": "buff",
+        "target": "allies",
+        "name": "幻相·耗点增伤",
+        "stats": {
+          "dmg": 0.06
+        },
+        "actions": 2,
+        "stacks": 1,
+        "max_stacks": 3
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Sparkle"
+    ],
+    "tags": [
+      "advance",
+      "sp_generator"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/花火",
+    "data_note": "已按 BWIKI 核对：白板1397/523/485/101、能量上限110、战技拉条50%+暴伤45%+24%自身暴伤、终结技回4点、天赋上限+2/每层6%增伤。"
+  },
+  "星期日": {
+    "name": "星期日",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "虚数",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 102,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "carry",
+          "val": 1.0,
+          "name": "拉条"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "carry",
+          "name": "秩序",
+          "stats": {
+            "crit_dmg": 0.8,
+            "dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "天",
+          "stats": {
+            "atk": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "energy",
+          "target": "allies",
+          "val": 30,
+          "name": "回能"
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "100% 拉条 + 高额暴伤与增伤，对召唤物体系额外增益。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Sunday"
+    ],
+    "tags": [
+      "advance",
+      "energy_battery"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "寒鸦": {
+    "name": "寒鸦",
+    "rarity": 4,
+    "path": "同谐",
+    "element": "物理",
+    "hp": 1015,
+    "atk": 533,
+    "def": 473,
+    "spd": 106,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "书册",
+          "stats": {
+            "spd": 0.2,
+            "dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "allies",
+          "val": 0.3,
+          "name": "拉条"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "energy",
+          "target": "allies",
+          "val": 30,
+          "name": "回能"
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "按自身速度给全队加速与增伤，终结技拉条并回能。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Hanya"
+    ],
+    "tags": [
+      "advance",
+      "energy_battery"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "知更鸟": {
+    "name": "知更鸟",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "物理",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 102,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "咏唱",
+          "stats": {
+            "atk": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "协奏",
+          "stats": {
+            "atk": 0.45,
+            "dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "allies",
+          "val": 1.0,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "终结技全队 100% 拉条与巨额增伤，「协奏」期间队友行动触发全队追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_action",
+        "kind": "follow_up",
+        "mul": 0.55,
+        "target": "aoe",
+        "tag": "协奏·合声",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Robin"
+    ],
+    "desired_buffs": 2,
+    "tags": [
+      "follow_up",
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "缇宝": {
+    "name": "缇宝",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "量子",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 106,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "信使",
+          "stats": {
+            "dmg": 0.3,
+            "vuln": 0.12
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "三相",
+          "stats": {
+            "dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "follow_up",
+          "mul": 1.2,
+          "target": "aoe",
+          "tag": "门径",
+          "hits": 1,
+          "tough": 30,
+          "super_break": 0.0
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "全队常驻增伤与易伤，队友技能触发追加攻击，终结技全体爆发。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.45,
+        "target": "aoe",
+        "tag": "追随",
+        "hits": 1,
+        "tough": 12,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Tribbie",
+      "缇里西庇俄丝"
+    ],
+    "desired_buffs": 2,
+    "tags": [
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "刻律德菈": {
+    "name": "刻律德菈",
+    "rarity": 5,
+    "path": "同谐",
+    "element": "风",
+    "hp": 1180,
+    "atk": 620,
+    "def": 550,
+    "spd": 108,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "律令",
+          "stats": {
+            "dmg": 0.35,
+            "crit_dmg": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "carry",
+          "val": 0.25,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "金血铭刻",
+          "stats": {
+            "atk": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "extra_action",
+          "val": 1
+        }
+      ]
+    },
+    "ai": "support",
+    "desc": "为全队施加增伤与暴伤并拉条，终结技赋予额外行动。",
+    "mechs": [],
+    "precision": "approx",
+    "aliases": [
+      "Cerydra"
+    ],
+    "tags": [
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "知更鸟·晴歌": {
+    "name": "知更鸟·晴歌",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "风",
+    "hp": 1200,
+    "atk": 680,
+    "def": 540,
+    "spd": 106,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.2,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "晴歌",
+          "stats": {
+            "dmg": 0.25,
+            "crit_dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "allies",
+          "val": 0.5,
+          "name": "拉条"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "follow_up",
+          "mul": 0.8,
+          "target": "aoe",
+          "tag": "协奏·记忆",
+          "hits": 1,
+          "tough": 20,
+          "super_break": 0.0
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "记忆形态的知更鸟：兼具全队增伤、拉条与协奏追击。",
+    "mechs": [],
+    "precision": "approx",
+    "aliases": [
+      "知更鸟晴歌",
+      "Robin • Summeretto"
+    ],
+    "tags": [
+      "follow_up",
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "骇域漫游的信使",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "开拓者·记忆": {
+    "name": "开拓者·记忆",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "冰",
+    "hp": 1200,
+    "atk": 680,
+    "def": 540,
+    "spd": 105,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "迷思·忆",
+          "stats": {
+            "crit_dmg": 0.28
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.0,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "召唤「迷思」协同攻击，为全队提供暴伤与常驻增伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "迷思",
+        "mul": 0.65,
+        "sm_target": "single",
+        "tag": "迷思·协同",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 15,
+        "note": "陪伴协同攻击",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "记忆星神",
+        "stats": {
+          "dmg": 0.12
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "开拓者记忆",
+      "记忆主",
+      "Trailblazer • Remembrance"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "佩拉": {
+    "name": "佩拉",
+    "rarity": 4,
+    "path": "虚无",
+    "element": "冰",
+    "hp": 946,
+    "atk": 585,
+    "def": 447,
+    "spd": 107,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.2,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「情报」",
+          "stats": {
+            "def": -0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "全面解析",
+          "stats": {
+            "def": -0.4
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dispel",
+          "target": "enemies"
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "单人/全体大幅削防（-40%）并解除敌方增益，最通用的减防拐。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Pela"
+    ],
+    "tags": [
+      "def_down"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "冰风堡垒的卫士",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "银狼": {
+    "name": "银狼",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "量子",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 106,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "implant_weakness",
+          "target": "enemies",
+          "elements": [
+            "量子"
+          ]
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "缺陷注入",
+          "stats": {
+            "res": -0.2,
+            "def": -0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "全域缺陷",
+          "stats": {
+            "def": -0.2,
+            "res": -0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "为敌人植入弱点并降低属性抗性与防御，弱点击破效率极高。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Silver Wolf",
+      "银狼"
+    ],
+    "tags": [
+      "def_down",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "瓦尔特": {
+    "name": "瓦尔特",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "虚数",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 102,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.2,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.2,
+          "name": "推条"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.4,
+          "name": "推条"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "implant_weakness",
+          "target": "enemies",
+          "elements": [
+            "虚数"
+          ]
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "禁锢",
+          "stats": {
+            "dmg_reduction": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "强力推条与虚数禁锢，终结技全体延后并植入虚数弱点。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Welt"
+    ],
+    "tags": [],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "虚数之梦的织者",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "桑博": {
+    "name": "桑博",
+    "rarity": 4,
+    "path": "虚无",
+    "element": "风",
+    "hp": 946,
+    "atk": 585,
+    "def": 447,
+    "spd": 108,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.3,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.3,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.65,
+          "name": "风化",
+          "element": "风",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "enemies",
+          "mul": 0.5,
+          "name": "风化",
+          "element": "风",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "千丝",
+          "stats": {
+            "def": -0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "叠加多层「风化」DoT，终结技全体挂风化并减防。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Sampo"
+    ],
+    "tags": [
+      "dot_applier",
+      "def_down"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "桂乃芬": {
+    "name": "桂乃芬",
+    "rarity": 4,
+    "path": "虚无",
+    "element": "火",
+    "hp": 946,
+    "atk": 585,
+    "def": 447,
+    "spd": 106,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.25,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.3,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.6,
+          "name": "灼烧",
+          "element": "火",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 5
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「杂技」",
+          "stats": {
+            "vuln": 0.18
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "enemies",
+          "mul": 0.45,
+          "name": "灼烧",
+          "element": "火",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "叠加「灼烧」并给目标挂易伤，引爆与持续伤害兼顾。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Guinaifen"
+    ],
+    "tags": [
+      "dot_applier",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "卢卡": {
+    "name": "卢卡",
+    "rarity": 4,
+    "path": "虚无",
+    "element": "物理",
+    "hp": 946,
+    "atk": 585,
+    "def": 447,
+    "spd": 105,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.3,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.7,
+          "name": "裂伤",
+          "element": "物理",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.9,
+          "name": "裂伤",
+          "element": "物理",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 5
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "物理「裂伤」DoT 特化，层数越高结算伤害越高，击破后收益极佳。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Luka"
+    ],
+    "tags": [
+      "dot_applier"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "卡芙卡": {
+    "name": "卡芙卡",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "雷",
+    "hp": 1086,
+    "atk": 679,
+    "def": 485,
+    "spd": 100,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot_detonate",
+          "target": "target",
+          "name": "战技·引爆持续伤害"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.8,
+      "hits": 1,
+      "tough": 20,
+      "target": "aoe",
+      "energy": 5,
+      "custom_id": "kafka_ult_real"
+    },
+    "ai": "dps",
+    "desc": "雷/虚无。战技与终结技立即引爆目标全部持续伤害；终结技施加【触电】（每回合290%攻击力雷伤）并引爆全部DoT；队友普攻后触发追加攻击并挂【触电】。",
+    "mechs": [
+      {
+        "trigger": "on_ally_basic",
+        "kind": "follow_up",
+        "mul": 1.4,
+        "target": "single",
+        "tag": "天赋·追加攻击",
+        "tough": 10,
+        "hits": 1,
+        "then": [
+          {
+            "kind": "dot",
+            "target": "target",
+            "mul": 2.9,
+            "name": "触电",
+            "element": "雷",
+            "actions": 2
+          }
+        ]
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Kafka"
+    ],
+    "tags": [
+      "dot_applier",
+      "dot_detonate",
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/卡芙卡",
+    "data_note": "已按 BWIKI 核对：白板1086/679/485/100、能量上限120、战技160%/扩散60%/削韧20+10×2、终结技80%全体+触电290%+引爆、天赋追击140%。"
+  },
+  "黑天鹅": {
+    "name": "黑天鹅",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "风",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 105,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.55,
+          "name": "奥迹",
+          "element": "风",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 8
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「日夜」",
+          "stats": {
+            "vuln": 0.18
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "enemies",
+          "mul": 0.45,
+          "name": "奥迹",
+          "element": "风",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 8
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「花之魔术」",
+          "stats": {
+            "vuln": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "「奥迹」最多 7 层，队友触发 DoT 时叠层并在满层引爆巨额风伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "enemies",
+        "name": "风之 resid",
+        "stats": {
+          "dmg_taken": 0.1
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      },
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.35,
+        "target": "single",
+        "tag": "奥迹叠层",
+        "hits": 1,
+        "tough": 10,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Black Swan"
+    ],
+    "tags": [
+      "dot_applier",
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [
+      {
+        "id": "per_dot_stack",
+        "per": 0.06,
+        "name": "奥迹·层数增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "黄泉": {
+    "name": "黄泉",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "雷",
+    "hp": 1125,
+    "atk": 698,
+    "def": 436,
+    "spd": 101,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 9,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 0,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 20,
+      "sp": -1,
+      "energy": 1,
+      "target": "blast",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "残梦",
+          "val": 1,
+          "max": 9
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "target",
+          "name": "集真赤",
+          "stats": {
+            "vuln": 0.1
+          },
+          "actions": 3
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.72,
+      "hits": 1,
+      "tough": 20,
+      "target": "aoe",
+      "energy": 0,
+      "custom_id": "acheron_ult_real",
+      "per_stack": 0.2
+    },
+    "ai": "dps",
+    "desc": "雷/虚无。积攒9点【残梦】方可释放终结技；队友施放技能使敌人陷入负面效果时为黄泉充能并附加【集真赤】，终结技消耗全部【集真赤】造成巨额多段雷伤并降低敌方全抗性。",
+    "mechs": [
+      {
+        "trigger": "on_ally_ult",
+        "kind": "charge",
+        "tag": "残梦",
+        "val": 1,
+        "max": 9
+      },
+      {
+        "trigger": "on_ally_skill",
+        "kind": "custom",
+        "id": "acheron_debuff_charge"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Acheron"
+    ],
+    "tags": [
+      "ult_gate"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "集真赤",
+        "per": 0.2,
+        "name": "集真赤·终结技增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "雷鸣轰鸣的荒原",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/黄泉",
+    "data_note": "已按 BWIKI 核对：白板1125/698/436/101、能量上限9点残梦、普攻100%、战技160%/扩散60%/削韧20/回1残梦、终结技主目标最高372%攻击力。"
+  },
+  "椒丘": {
+    "name": "椒丘",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "火",
+    "hp": 1100,
+    "atk": 700,
+    "def": 520,
+    "spd": 105,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.55,
+          "name": "「中毒」",
+          "element": "火",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「疗」",
+          "stats": {
+            "atk": -0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「散」",
+          "stats": {
+            "vuln": 0.3,
+            "dmg_taken": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "给全体敌人挂「中毒」与终结技易伤，并降低敌方攻击力，虚无队万能拐。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "enemies",
+        "name": "终技易伤",
+        "stats": {
+          "dmg_taken": 0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "delay",
+        "target": "enemies",
+        "val": 0.15,
+        "name": "推条"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Jiaoqiu"
+    ],
+    "tags": [
+      "dot_applier",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "赛飞儿": {
+    "name": "赛飞儿",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "量子",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 115,
+    "crit_rate": 0.18,
+    "crit_dmg": 0.5,
+    "break_eff": 0.25,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「赊账」",
+          "stats": {
+            "vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "赊账",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 4.5,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "记录队伍造成的「赊账」伤害并在终结技一次性结算，附带全队易伤与增伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "诡计",
+        "stats": {
+          "dmg": 0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Cipher"
+    ],
+    "tags": [
+      "vuln"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "赊账",
+        "per": 0.06,
+        "name": "赊账·增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "海瑟音": {
+    "name": "海瑟音",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "物理",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 108,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.3,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.6,
+          "name": "裂伤",
+          "element": "物理",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「潮」",
+          "stats": {
+            "vuln": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "海之讴歌",
+          "stats": {
+            "res": -0.15,
+            "vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "enemies",
+          "mul": 0.4,
+          "name": "裂伤",
+          "element": "物理",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "DoT 体系强化辅 C，叠「裂伤」并给敌方挂全减抗与易伤。",
+    "mechs": [],
+    "precision": "approx",
+    "aliases": [
+      "Hysilens"
+    ],
+    "tags": [
+      "dot_applier",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "忘归人": {
+    "name": "忘归人",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "火",
+    "hp": 1125,
+    "atk": 582,
+    "def": 557,
+    "spd": 102,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.6,
+    "err": 0.0,
+    "energy_max": 130,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 10,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "carry",
+          "name": "狐祈",
+          "stats": {
+            "break_eff": 0.3,
+            "break_efficiency": 0.5
+          },
+          "av": 450
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「炽灼」减防",
+          "stats": {
+            "def": -0.18
+          },
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 20,
+      "target": "aoe",
+      "energy": 5,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "归途",
+          "stats": {
+            "dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "火/虚无。战技赋予【狐祈】（击破特攻+30%、无视弱点削韧50%），敌方附加【云火昭】额外韧性，我方攻击击破目标后将削韧转化为超击破伤害。",
+    "mechs": [
+      {
+        "trigger": "on_ally_break",
+        "kind": "custom",
+        "id": "fugue_super_break"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Fugue"
+    ],
+    "super_break": 0.5,
+    "tags": [
+      "super_break",
+      "break_efficiency",
+      "break_vuln"
+    ],
+    "dynamic": [
+      {
+        "id": "super_break_vs_broken",
+        "val": 0.2,
+        "name": "云火昭·超击破"
+      }
+    ],
+    "default_relics": {
+      "4pc": "荡除蠹灾的铁骑",
+      "2pc": "盗贼公国塔利亚",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "击破特攻",
+        "rope": "击破特攻"
+      }
+    },
+    "verified": true,
+    "source_url": "https://wiki.biligame.com/sr/忘归人",
+    "data_note": "已按 BWIKI 核对：白板1125/582/557/102、能量上限130、战技给狐祈+30%击破特攻/减防18%、终结技200%全体、天赋超击破转化。"
+  },
+  "大丽花": {
+    "name": "大丽花",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "火",
+    "hp": 1100,
+    "atk": 680,
+    "def": 520,
+    "spd": 107,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.4,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.55,
+          "name": "「焚」",
+          "element": "火",
+          "actions": 3,
+          "tough": 0,
+          "max_stacks": 5
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「花」",
+          "stats": {
+            "break_vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.4,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "永火",
+          "stats": {
+            "break_eff": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "击破易伤与火焰 DoT 兼具，辅助击破队打出超击破爆发。",
+    "mechs": [],
+    "precision": "approx",
+    "aliases": [
+      "The Dahlia"
+    ],
+    "tags": [
+      "break_efficiency",
+      "break_vuln",
+      "dot_applier"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "炽烈火匠",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "千冶•刃": {
+    "name": "千冶•刃",
+    "rarity": 5,
+    "path": "虚无",
+    "element": "火",
+    "hp": 1400,
+    "atk": 680,
+    "def": 520,
+    "spd": 105,
+    "crit_rate": 0.15,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "dot",
+          "target": "target",
+          "mul": 0.65,
+          "name": "「血契」",
+          "element": "火",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 1
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "dot_detonate",
+          "target": "target"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.2,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "灭度",
+          "stats": {
+            "vuln": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "以血契 DoT 与引爆为核心的火虚无输出，兼具免死。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "death_save",
+        "val": 1
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "千冶刃",
+      "Mortenax Blade"
+    ],
+    "tags": [
+      "dot_applier",
+      "dot_detonate",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "无名浪客的遗痕",
+      "2pc": "多流形弦月",
+      "main": {
+        "body": "攻击力%",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "银狼LV.999": {
+    "name": "银狼LV.999",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "虚数",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 112,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "implant_weakness",
+          "target": "enemies",
+          "elements": [
+            "虚数"
+          ]
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "满级权限",
+          "stats": {
+            "res": -0.2,
+            "vuln": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.8,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "欢愉形态满级银狼：植入弱点、减抗易伤并触发欢愉追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.65,
+        "target": "single",
+        "tag": "「无敌玩家」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "银狼999",
+      "Silver Wolf LV.999"
+    ],
+    "tags": [
+      "follow_up",
+      "vuln"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "三月七": {
+    "name": "三月七",
+    "rarity": 4,
+    "path": "存护",
+    "element": "冰",
+    "hp": 1221,
+    "atk": 482,
+    "def": 600,
+    "spd": 101,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.8,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "lowest_hp_ally",
+          "mul": 1.7,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.2,
+          "flat": 0.0,
+          "name": "护盾"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "冰封",
+          "stats": {
+            "dmg": -0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "tank",
+    "desc": "为队友套冰盾，被护盾目标受击时触发冰伤反击与冻结。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "March 7th",
+      "三月七存护"
+    ],
+    "counter_on_hit": 0.15,
+    "counter_mul": 0.7,
+    "counter_tough": 20,
+    "tags": [
+      "follow_up",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "杰帕德": {
+    "name": "杰帕德",
+    "rarity": 4,
+    "path": "存护",
+    "element": "冰",
+    "hp": 1500,
+    "atk": 482,
+    "def": 700,
+    "spd": 98,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.9,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.2,
+      "hits": 1,
+      "tough": 50,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.5,
+          "flat": 0.0,
+          "name": "护盾"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.25,
+          "name": "推条"
+        }
+      ]
+    },
+    "ai": "tank",
+    "desc": "全体高额冰盾，终结技冻结推条，硬保排生存。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Gepard"
+    ],
+    "tags": [
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "净庭教宗的圣骑士",
+      "2pc": "筑城者的贝洛伯格",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "防御力%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "符玄": {
+    "name": "符玄",
+    "rarity": 5,
+    "path": "存护",
+    "element": "量子",
+    "hp": 1500,
+    "atk": 560,
+    "def": 660,
+    "spd": 101,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "穷观阵",
+          "stats": {
+            "crit_rate": 0.12,
+            "dmg_reduction": 0.1
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.0,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "法眼",
+          "stats": {
+            "crit_rate": 0.1
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "tank",
+    "desc": "「穷观阵」全队分摊伤害 + 暴击率增益 + 全队免死一次。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "death_save",
+        "val": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "阵法",
+        "stats": {
+          "dmg_reduction": 0.08
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Fu Xuan"
+    ],
+    "tags": [
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "净庭教宗的圣骑士",
+      "2pc": "筑城者的贝洛伯格",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "防御力%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "砂金": {
+    "name": "砂金",
+    "rarity": 5,
+    "path": "存护",
+    "element": "虚数",
+    "hp": 1420,
+    "atk": 560,
+    "def": 700,
+    "spd": 100,
+    "crit_rate": 0.1,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.8,
+          "flat": 0.0,
+          "name": "护盾"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "盲押",
+          "stats": {
+            "crit_dmg": 0.06
+          },
+          "stacks": 1,
+          "max_stacks": 7,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.2,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "胜券",
+          "stats": {
+            "dmg": 0.2,
+            "crit_dmg": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 450
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "筹码",
+          "stats": {
+            "vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "tank",
+    "desc": "全队护盾并叠「盲押」暴伤，终结技追击并提升全队输出。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Aventurine"
+    ],
+    "tags": [
+      "vuln",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "净庭教宗的圣骑士",
+      "2pc": "筑城者的贝洛伯格",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "防御力%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "砂金·戏浪": {
+    "name": "砂金·戏浪",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "量子",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 110,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.9,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "骰运",
+          "stats": {
+            "crit_rate": 0.1,
+            "crit_dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0
+    },
+    "ai": "dps",
+    "desc": "欢愉形态砂金：以骰子为全队提供双暴增益并触发追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.6,
+        "target": "single",
+        "tag": "「戏浪」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "砂金戏浪",
+      "Aventurine • Waveflair"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "开拓者·存护": {
+    "name": "开拓者·存护",
+    "rarity": 4,
+    "path": "存护",
+    "element": "火",
+    "hp": 1400,
+    "atk": 482,
+    "def": 660,
+    "spd": 100,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.7,
+          "flat": 0.0,
+          "name": "护盾"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "shield",
+          "target": "allies",
+          "mul": 1.2,
+          "flat": 0.0,
+          "name": "护盾"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dot",
+          "target": "enemies",
+          "mul": 0.35,
+          "name": "灼烧",
+          "element": "火",
+          "actions": 2,
+          "tough": 0,
+          "max_stacks": 1
+        }
+      ]
+    },
+    "ai": "tank",
+    "desc": "全队火盾+受击反击与灼烧，存续能力优秀。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "开拓者存护",
+      "存护主",
+      "Trailblazer • Preservation"
+    ],
+    "counter_on_hit": 0.15,
+    "counter_mul": 0.7,
+    "counter_tough": 20,
+    "tags": [
+      "dot_applier",
+      "shield"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "净庭教宗的圣骑士",
+      "2pc": "筑城者的贝洛伯格",
+      "main": {
+        "body": "生命值%",
+        "boots": "速度",
+        "orb": "防御力%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "娜塔莎": {
+    "name": "娜塔莎",
+    "rarity": 4,
+    "path": "丰饶",
+    "element": "物理",
+    "hp": 1084,
+    "atk": 499,
+    "def": 482,
+    "spd": 101,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "lowest_hp_ally",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "lowest_hp_ally",
+          "mul": 2.1,
+          "flat": 0.0,
+          "name": "治疗"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.1,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dispel",
+          "target": "allies"
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "单体强治疗带持续回复，终结技全队回血并解控。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Natasha"
+    ],
+    "tags": [
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "白露": {
+    "name": "白露",
+    "rarity": 4,
+    "path": "丰饶",
+    "element": "雷",
+    "hp": 1350,
+    "atk": 499,
+    "def": 482,
+    "spd": 102,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "lowest_hp_ally",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "lowest_hp_ally",
+          "mul": 2.0,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "lowest_hp_ally",
+          "name": "生息",
+          "stats": {
+            "heal_taken": 0.15
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.2,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "death_save",
+          "val": 1
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "「生息」赋予队伍复活/免死能力，治疗量溢出时自动分摊全队。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "death_save",
+        "val": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Bailu"
+    ],
+    "tags": [
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "玲可": {
+    "name": "玲可",
+    "rarity": 4,
+    "path": "丰饶",
+    "element": "量子",
+    "hp": 1084,
+    "atk": 499,
+    "def": 482,
+    "spd": 104,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "lowest_hp_ally",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "lowest_hp_ally",
+          "mul": 2.0,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 0.7,
+          "flat": 0.0,
+          "name": "治疗"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.0,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dispel",
+          "target": "allies"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "death_save",
+          "val": 1
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "战技单抬+全队小额回复，终结技解控并赋予「不死」免死。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Lynx"
+    ],
+    "tags": [
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "罗刹": {
+    "name": "罗刹",
+    "rarity": 5,
+    "path": "丰饶",
+    "element": "虚数",
+    "hp": 1260,
+    "atk": 640,
+    "def": 560,
+    "spd": 101,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "lowest_hp_ally",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "lowest_hp_ally",
+          "mul": 2.3,
+          "flat": 0.0,
+          "name": "治疗"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.3,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dispel",
+          "target": "enemies"
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "天赋自动跟随队友回复生命，终结技解除敌方增益并全队抬血。",
+    "mechs": [
+      {
+        "trigger": "on_turn_start",
+        "kind": "custom",
+        "id": "luocha_auto_heal"
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Luocha"
+    ],
+    "tags": [
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "藿藿": {
+    "name": "藿藿",
+    "rarity": 5,
+    "path": "丰饶",
+    "element": "风",
+    "hp": 1350,
+    "atk": 580,
+    "def": 560,
+    "spd": 102,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.2,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.0,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "「镇魂」",
+          "stats": {
+            "atk": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "target": "allies",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 0.8,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "energy",
+          "target": "allies",
+          "val": 40,
+          "name": "回能"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "dispel",
+          "target": "allies"
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "战技全队回血+攻击力增益，终结技全队回能 40 与解控。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Huohuo"
+    ],
+    "tags": [
+      "energy_battery",
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "加拉赫": {
+    "name": "加拉赫",
+    "rarity": 4,
+    "path": "丰饶",
+    "element": "火",
+    "hp": 1084,
+    "atk": 499,
+    "def": 482,
+    "spd": 107,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.4,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.2,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "lowest_hp_ally",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "lowest_hp_ally",
+          "mul": 1.5,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「酔意」",
+          "stats": {
+            "vuln": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 65,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "debuff",
+          "target": "enemies",
+          "name": "「强效酔意」",
+          "stats": {
+            "vuln": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.25,
+          "name": "推条"
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "高击破特攻火丰饶，普攻回血、给敌方挂「酔意」易伤并推条。",
+    "mechs": [],
+    "precision": "reference",
+    "aliases": [
+      "Gallagher"
+    ],
+    "tags": [
+      "vuln",
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "灵砂": {
+    "name": "灵砂",
+    "rarity": 5,
+    "path": "丰饶",
+    "element": "火",
+    "hp": 1350,
+    "atk": 580,
+    "def": 560,
+    "spd": 104,
+    "crit_rate": 0.05,
+    "crit_dmg": 0.5,
+    "break_eff": 0.5,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.4,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "dispel",
+          "target": "allies"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.0,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.25,
+          "name": "推条"
+        }
+      ]
+    },
+    "ai": "healer",
+    "desc": "召唤「提提」自动喷火削韧，兼具全队治疗、解控与推条。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "提提",
+        "mul": 0.7,
+        "sm_target": "single",
+        "tag": "提提·喷火",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 25,
+        "note": "每两次行动自动喷火攻击并削韧",
+        "max_charge": 1,
+        "hits": 1
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Lingsha"
+    ],
+    "tags": [
+      "follow_up",
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "风堇": {
+    "name": "风堇",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "风",
+    "hp": 1350,
+    "atk": 680,
+    "def": 540,
+    "spd": 120,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.5,
+    "break_eff": 0.2,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 0.0,
+      "hits": 1,
+      "tough": 0,
+      "sp": -1,
+      "energy": 30,
+      "target": "allies",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.5,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "新叶",
+          "val": 2,
+          "max": 6
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "heal",
+          "target": "allies",
+          "mul": 1.2,
+          "flat": 0.0,
+          "name": "治疗"
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "charge",
+          "tag": "新叶",
+          "val": 3,
+          "max": 6
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "超高速记忆奶辅：召唤「小虹蕉」协同作战，积累「新叶」强化治疗与爆发。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "小虹蕉",
+        "mul": 0.65,
+        "sm_target": "single",
+        "tag": "小虹蕉·追击",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 15,
+        "note": "协同攻击并治疗",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "虹光",
+        "stats": {
+          "hp": 0.1
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Hyacine",
+      "雅辛忒丝"
+    ],
+    "tags": [
+      "follow_up",
+      "heal"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "云无留迹的过客",
+      "2pc": "生命的翁瓦克",
+      "main": {
+        "body": "治疗加成",
+        "boots": "速度",
+        "orb": "生命值%",
+        "rope": "能量恢复"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "阿格莱雅": {
+    "name": "阿格莱雅",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "雷",
+    "hp": 1200,
+    "atk": 680,
+    "def": 540,
+    "spd": 122,
+    "crit_rate": 0.16,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "金缕",
+          "val": 2,
+          "max": 6
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.0,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "summon",
+          "target": "self",
+          "summon_name": "衣匠",
+          "mul": 1.1,
+          "sm_target": "single",
+          "tag": "衣匠·金线",
+          "sm_trigger": "on_ally_action",
+          "per": 1,
+          "tough": 20,
+          "note": "每回合协同攻击",
+          "max_charge": 1,
+          "hits": 1
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "全游戏最高速之一，召唤「衣匠」每回合协同攻击并叠「金缕」增伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "衣匠",
+        "mul": 1.1,
+        "sm_target": "single",
+        "tag": "衣匠·金线",
+        "sm_trigger": "on_ally_action",
+        "per": 1,
+        "tough": 20,
+        "note": "每回合协同攻击",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "金织",
+        "stats": {
+          "spd": 0.1
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Aglaea"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "金缕",
+        "per": 0.05,
+        "name": "金缕·增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "遐蝶": {
+    "name": "遐蝶",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "量子",
+    "hp": 1400,
+    "atk": 680,
+    "def": 540,
+    "spd": 102,
+    "crit_rate": 0.12,
+    "crit_dmg": 0.5,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.5,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "新叶",
+          "val": 2,
+          "max": 6
+        }
+      ]
+    },
+    "ult": {
+      "mul": 1.8,
+      "hits": 1,
+      "tough": 60,
+      "target": "aoe",
+      "energy": 0,
+      "custom_id": "castorice_ult",
+      "per_stack": 0.2
+    },
+    "ai": "dps",
+    "desc": "全队行动为其积攒「新叶」，终结技召唤「死龙」喷吐巨额量子真伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "Death",
+        "stats": {
+          "dmg_reduction": 0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      },
+      {
+        "trigger": "on_ally_action",
+        "kind": "charge",
+        "tag": "新叶",
+        "val": 1,
+        "max": 6
+      }
+    ],
+    "precision": "reference",
+    "aliases": [
+      "Castorice"
+    ],
+    "tags": [],
+    "dynamic": [
+      {
+        "id": "per_charge",
+        "tag": "新叶",
+        "per": 0.05,
+        "name": "新叶·增伤"
+      }
+    ],
+    "default_relics": {
+      "4pc": "幽囚者的沉沦",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "长夜月": {
+    "name": "长夜月",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "冰",
+    "hp": 1200,
+    "atk": 680,
+    "def": 540,
+    "spd": 105,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.6,
+      "hits": 1,
+      "tough": 45,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "夜色",
+          "stats": {
+            "crit_dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.0,
+      "hits": 1,
+      "tough": 75,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "follow_up",
+          "mul": 1.0,
+          "target": "aoe",
+          "tag": "月蚀",
+          "hits": 1,
+          "tough": 25,
+          "super_break": 0.0
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "记忆冰伤协同 C，召唤「月影」并为全队提供暴伤与增伤。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "summon",
+        "target": "self",
+        "summon_name": "月影",
+        "mul": 0.75,
+        "sm_target": "single",
+        "tag": "月影协同",
+        "sm_trigger": "on_ally_action",
+        "per": 2,
+        "tough": 15,
+        "note": "协同冰伤攻击",
+        "max_charge": 1,
+        "hits": 1
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "长夜",
+        "stats": {
+          "dmg": 0.12
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Evernight",
+      "长夜月"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "昔涟": {
+    "name": "昔涟",
+    "rarity": 5,
+    "path": "记忆",
+    "element": "冰",
+    "hp": 1200,
+    "atk": 680,
+    "def": 540,
+    "spd": 108,
+    "crit_rate": 0.08,
+    "crit_dmg": 0.55,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.4,
+      "hits": 1,
+      "tough": 40,
+      "sp": -1,
+      "energy": 30,
+      "target": "aoe",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "allies",
+          "name": "往昔",
+          "stats": {
+            "dmg": 0.22,
+            "crit_dmg": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "allies",
+          "val": 0.15,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 2.6,
+      "hits": 1,
+      "tough": 70,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "涟漪",
+          "stats": {
+            "atk": 0.25
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "follow_up",
+          "mul": 0.9,
+          "target": "aoe",
+          "tag": "记忆回响",
+          "hits": 1,
+          "tough": 20,
+          "super_break": 0.0
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "记忆系全队辅助：增伤、暴伤、拉条与记忆回响追击。",
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "昔涟",
+        "stats": {
+          "dmg": 0.1
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Cyrene"
+    ],
+    "tags": [
+      "follow_up",
+      "advance"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "星神★阿哈": {
+    "name": "星神★阿哈",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "量子",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 112,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "笑谑",
+          "val": 1,
+          "max": 7
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.8,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "阿哈的骰子",
+          "stats": {
+            "crit_rate": 0.18,
+            "crit_dmg": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "欢愉星神：投掷「笑谑」骰子触发追加攻击，为全队提供双暴与增伤。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.7,
+        "target": "single",
+        "tag": "「阿哈」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      },
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "欢愉",
+        "stats": {
+          "dmg": 0.12
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "阿哈",
+      "Aeon ★ Aha",
+      "星神阿哈"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "火花": {
+    "name": "火花",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "火",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 112,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.1,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "热度",
+          "val": 2,
+          "max": 8
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "直播狂欢",
+          "stats": {
+            "dmg": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "欢愉火 C：叠「热度」提升输出，队友行动触发「点赞」追击与全队增伤。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.65,
+        "target": "single",
+        "tag": "「点赞」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Sparxie"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "爻光": {
+    "name": "爻光",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "物理",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 110,
+    "crit_rate": 0.18,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "吉凶",
+          "val": 1,
+          "max": 6
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "advance",
+          "target": "self",
+          "val": 0.2,
+          "name": "拉条"
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.5,
+      "hits": 1,
+      "tough": 75,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "戎韬",
+          "stats": {
+            "crit_dmg": 0.35
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "sp",
+          "val": 2,
+          "name": "战技点"
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "卜算「吉凶」层数，拉条、回点并在队友终结技后触发全体追加攻击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_ult",
+        "kind": "follow_up",
+        "mul": 0.8,
+        "target": "aoe",
+        "tag": "卜算·改运",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Yao Guang"
+    ],
+    "tags": [
+      "follow_up",
+      "advance",
+      "sp_generator"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "真珠": {
+    "name": "真珠",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "冰",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 108,
+    "crit_rate": 0.18,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.0,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "珠光",
+          "val": 1,
+          "max": 5
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "buff",
+          "target": "self",
+          "name": "珠光",
+          "stats": {
+            "crit_dmg": 0.12
+          },
+          "stacks": 5,
+          "max_stacks": 5,
+          "actions": 2
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.6,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "delay",
+          "target": "enemies",
+          "val": 0.25,
+          "name": "推条"
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "欢愉冰伤输出，叠「珠光」增暴伤，终结技冻结推条。",
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "follow_up",
+        "mul": 0.75,
+        "target": "single",
+        "tag": "「雕琢」",
+        "hits": 1,
+        "tough": 20,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Pearl"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "绯英": {
+    "name": "绯英",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "物理",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 111,
+    "crit_rate": 0.2,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 2.1,
+      "hits": 1,
+      "tough": 55,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "裁定",
+          "val": 1,
+          "max": 5
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.8,
+      "hits": 1,
+      "tough": 80,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "self",
+          "name": "尺刀",
+          "stats": {
+            "dmg": 0.3
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "actions": 2
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "欢愉物理输出，叠「裁定」层数，配合队友行动连续裁决追击。",
+    "mechs": [
+      {
+        "trigger": "on_ally_skill",
+        "kind": "follow_up",
+        "mul": 0.65,
+        "target": "single",
+        "tag": "「裁决」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "Evanescia"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  },
+  "开拓者·欢愉": {
+    "name": "开拓者·欢愉",
+    "rarity": 5,
+    "path": "欢愉",
+    "element": "量子",
+    "hp": 1150,
+    "atk": 710,
+    "def": 520,
+    "spd": 108,
+    "crit_rate": 0.16,
+    "crit_dmg": 0.6,
+    "break_eff": 0.0,
+    "err": 0.0,
+    "energy_max": 120,
+    "basic": {
+      "mul": 1.0,
+      "hits": 1,
+      "tough": 30,
+      "sp": 1,
+      "energy": 20,
+      "target": "single"
+    },
+    "skill": {
+      "mul": 1.9,
+      "hits": 1,
+      "tough": 50,
+      "sp": -1,
+      "energy": 30,
+      "target": "single",
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "charge",
+          "tag": "笑谑",
+          "val": 1,
+          "max": 6
+        }
+      ]
+    },
+    "ult": {
+      "mul": 3.4,
+      "hits": 1,
+      "tough": 75,
+      "target": "aoe",
+      "energy": 0,
+      "mechs": [
+        {
+          "trigger": "on_ult",
+          "kind": "buff",
+          "target": "allies",
+          "name": "欢愉·共舞",
+          "stats": {
+            "crit_rate": 0.15,
+            "dmg": 0.2
+          },
+          "stacks": 1,
+          "max_stacks": 1,
+          "av": 600
+        }
+      ]
+    },
+    "ai": "dps",
+    "desc": "欢愉开拓者：积攒「笑谑」触发追加攻击并给全队双暴与增伤。",
+    "mechs": [
+      {
+        "trigger": "on_ally_action",
+        "kind": "follow_up",
+        "mul": 0.6,
+        "target": "single",
+        "tag": "「笑谑」",
+        "hits": 1,
+        "tough": 15,
+        "super_break": 0.0
+      }
+    ],
+    "precision": "approx",
+    "aliases": [
+      "开拓者欢愉",
+      "欢愉主",
+      "Trailblazer • Elation"
+    ],
+    "tags": [
+      "follow_up"
+    ],
+    "dynamic": [],
+    "default_relics": {
+      "4pc": "苍穹战线格拉默",
+      "2pc": "停转的萨尔索图",
+      "main": {
+        "body": "暴击率",
+        "boots": "速度",
+        "orb": "攻击力%",
+        "rope": "攻击力%"
+      }
+    },
+    "verified": false,
+    "source_url": "",
+    "data_note": "参考近似：面板与倍率为按命途模板和公开机制估算，可在应用内「面板编辑」中自行填写真实数值。"
+  }
+}

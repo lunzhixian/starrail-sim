@@ -1,0 +1,380 @@
+{
+  "「毁灭」命途基础": {
+    "name": "「毁灭」命途基础",
+    "path": "毁灭",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「巡猎」命途基础": {
+    "name": "「巡猎」命途基础",
+    "path": "巡猎",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「智识」命途基础": {
+    "name": "「智识」命途基础",
+    "path": "智识",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「同谐」命途基础": {
+    "name": "「同谐」命途基础",
+    "path": "同谐",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「虚无」命途基础": {
+    "name": "「虚无」命途基础",
+    "path": "虚无",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「存护」命途基础": {
+    "name": "「存护」命途基础",
+    "path": "存护",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「丰饶」命途基础": {
+    "name": "「丰饶」命途基础",
+    "path": "丰饶",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「记忆」命途基础": {
+    "name": "「记忆」命途基础",
+    "path": "记忆",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "「欢愉」命途基础": {
+    "name": "「欢愉」命途基础",
+    "path": "欢愉",
+    "stats": {
+      "atk": 80,
+      "hp": 100
+    },
+    "mechs": [],
+    "desc": "通用基础属性光锥"
+  },
+  "于夜色中": {
+    "name": "于夜色中",
+    "path": "巡猎",
+    "stats": {
+      "atk": 582,
+      "crit_rate": 0.18,
+      "spd_flat": 12
+    },
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "夜色",
+        "stats": {
+          "dmg": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "desc": "希儿专属：暴击与速度，行动提前增伤"
+  },
+  "星海巡航": {
+    "name": "星海巡航",
+    "path": "巡猎",
+    "stats": {
+      "atk": 476,
+      "crit_rate": 0.16
+    },
+    "mechs": [
+      {
+        "trigger": "on_kill",
+        "kind": "buff",
+        "target": "self",
+        "name": "巡航",
+        "stats": {
+          "crit_rate": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "desc": ""
+  },
+  "但战斗还未结束": {
+    "name": "但战斗还未结束",
+    "path": "同谐",
+    "stats": {
+      "atk": 476,
+      "err": 0.3,
+      "spd_flat": 8
+    },
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "sp",
+        "val": 1,
+        "name": "战技点"
+      },
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "allies",
+        "name": "终幕",
+        "stats": {
+          "dmg": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "desc": "布洛妮娅专属：回能、终结技回战技点与增伤"
+  },
+  "游戏尘寰": {
+    "name": "游戏尘寰",
+    "path": "同谐",
+    "stats": {
+      "atk": 476,
+      "crit_dmg": 0.32
+    },
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "假面",
+        "stats": {
+          "crit_rate": 0.1,
+          "dmg": 0.15
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "desc": ""
+  },
+  "但黎明不光明": {
+    "name": "但黎明不光明",
+    "path": "毁灭",
+    "stats": {
+      "atk": 529,
+      "crit_rate": 0.16
+    },
+    "mechs": [
+      {
+        "trigger": "on_skill",
+        "kind": "buff",
+        "target": "self",
+        "name": "黎明",
+        "stats": {
+          "dmg": 0.28
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "desc": ""
+  },
+  "于 Solaris 之下": {
+    "name": "于 Solaris 之下",
+    "path": "毁灭",
+    "stats": {
+      "atk": 582,
+      "crit_dmg": 0.4,
+      "hp": 400
+    },
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "self",
+        "name": "毁灭",
+        "stats": {
+          "dmg": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "desc": ""
+  },
+  "那些美好": {
+    "name": "那些美好",
+    "path": "虚无",
+    "stats": {
+      "atk": 476,
+      "break_eff": 0.4
+    },
+    "mechs": [
+      {
+        "trigger": "on_combat_start",
+        "kind": "buff",
+        "target": "allies",
+        "name": "NEIN",
+        "stats": {
+          "dmg": 0.2
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "av": 99999
+      }
+    ],
+    "desc": ""
+  },
+  "雨一直下": {
+    "name": "雨一直下",
+    "path": "虚无",
+    "stats": {
+      "atk": 476,
+      "break_eff": 0.2,
+      "err": 0.2
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "但医生不回头": {
+    "name": "但医生不回头",
+    "path": "丰饶",
+    "stats": {
+      "hp": 600,
+      "atk": 400,
+      "heal_bonus": 0.3
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "惊魂夜": {
+    "name": "惊魂夜",
+    "path": "丰饶",
+    "stats": {
+      "hp": 800,
+      "atk": 476,
+      "break_eff": 0.35
+    },
+    "mechs": [
+      {
+        "trigger": "on_break",
+        "kind": "heal",
+        "target": "allies",
+        "mul": 0.5,
+        "flat": 0.0,
+        "name": "治疗"
+      }
+    ],
+    "desc": ""
+  },
+  " initialized": {
+    "name": " initialized",
+    "path": "存护",
+    "stats": {
+      "def": 500,
+      "hp": 600
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "余生的第一天": {
+    "name": "余生的第一天",
+    "path": "存护",
+    "stats": {
+      "def": 660,
+      "hp": 600
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "银河铁道之夜": {
+    "name": "银河铁道之夜",
+    "path": "智识",
+    "stats": {
+      "atk": 582,
+      "crit_dmg": 0.4
+    },
+    "mechs": [
+      {
+        "trigger": "on_ult",
+        "kind": "buff",
+        "target": "self",
+        "name": "铁道",
+        "stats": {
+          "dmg": 0.3
+        },
+        "stacks": 1,
+        "max_stacks": 1,
+        "actions": 2
+      }
+    ],
+    "desc": ""
+  },
+  "黑塔的仓库": {
+    "name": "黑塔的仓库",
+    "path": "智识",
+    "stats": {
+      "atk": 476,
+      "err": 0.2
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "过客的足迹": {
+    "name": "过客的足迹",
+    "path": "记忆",
+    "stats": {
+      "atk": 476,
+      "hp": 500,
+      "crit_dmg": 0.24
+    },
+    "mechs": [],
+    "desc": ""
+  },
+  "小城": {
+    "name": "小城",
+    "path": "欢愉",
+    "stats": {
+      "atk": 476,
+      "crit_rate": 0.16,
+      "crit_dmg": 0.24
+    },
+    "mechs": [],
+    "desc": ""
+  }
+}

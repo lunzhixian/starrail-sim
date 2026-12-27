@@ -1,0 +1,139 @@
+{
+  "team": "测试侠, 流萤, 阮·梅, 藿藿",
+  "enemy": "自定义木桩",
+  "characters": {
+    "测试侠": {
+      "name": "测试侠",
+      "rarity": 5,
+      "path": "巡猎",
+      "element": "量子",
+      "final_stats": {
+        "hp": 6000,
+        "atk": 3000,
+        "def": 1400,
+        "spd": 134,
+        "crit_rate": 0.85,
+        "crit_dmg": 1.75,
+        "break_eff": 0.4
+      },
+      "energy_max": 120,
+      "ai": "dps",
+      "desc": "自定义角色示例：战技挂易伤，终结技全屏高伤并拉条",
+      "basic": {
+        "mul": 1.1,
+        "hits": 1,
+        "tough": 30,
+        "sp": 1,
+        "energy": 20,
+        "target": "single"
+      },
+      "skill": {
+        "mul": 2.8,
+        "hits": 1,
+        "tough": 70,
+        "sp": -1,
+        "energy": 35,
+        "target": "single"
+      },
+      "ult": {
+        "mul": 4.5,
+        "hits": 1,
+        "tough": 90,
+        "target": "aoe"
+      },
+      "mechs": [
+        {
+          "trigger": "on_skill",
+          "kind": "debuff",
+          "target": "target",
+          "name": "破绽",
+          "stats": {
+            "vuln": 0.25,
+            "def": -0.2
+          },
+          "actions": 2
+        },
+        {
+          "trigger": "on_skill",
+          "kind": "follow_up",
+          "mul": 0.8,
+          "target": "single",
+          "tag": "追猎",
+          "tough": 20,
+          "hits": 1
+        },
+        {
+          "trigger": "on_ult",
+          "kind": "advance",
+          "target": "self",
+          "val": 0.3
+        },
+        {
+          "trigger": "on_break",
+          "kind": "buff",
+          "target": "self",
+          "name": "破势",
+          "stats": {
+            "dmg": 0.4
+          },
+          "actions": 2
+        }
+      ],
+      "relics": {
+        "4pc": "苍穹战线格拉默",
+        "2pc": "停转的萨尔索图",
+        "main": {
+          "body": "暴击率",
+          "boots": "速度",
+          "orb": "攻击力%",
+          "rope": "攻击力%"
+        },
+        "substats": {
+          "crit_rate": 0.25,
+          "crit_dmg": 0.5,
+          "atk": 0.3,
+          "spd": 8
+        }
+      },
+      "dynamic": [
+        {
+          "id": "per_debuff",
+          "per": 0.1,
+          "name": "自定义·负面增伤"
+        }
+      ]
+    },
+    "流萤": {
+      "final_stats": {
+        "atk": 3000,
+        "crit_rate": 0.8,
+        "crit_dmg": 1.7,
+        "break_eff": 2.0
+      },
+      "relics": {
+        "4pc": "荡除蠹灾的铁骑",
+        "2pc": "盗贼公国塔利亚"
+      }
+    }
+  },
+  "enemies": {
+    "自定义木桩": {
+      "name": "自定义木桩",
+      "hp": 500000,
+      "atk": 1200,
+      "defense": 1100,
+      "spd": 108,
+      "toughness": 320,
+      "weakness": [
+        "火",
+        "量子"
+      ],
+      "res": {
+        "火": 0.2,
+        "量子": 0.1
+      },
+      "skill_mul": 1.3,
+      "level": 85
+    }
+  }
+}
