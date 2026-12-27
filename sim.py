@@ -9,7 +9,7 @@
 
 import argparse
 
-APP_VERSION = "1.2.3"
+APP_VERSION = "1.3.0"
 import copy
 import json
 import math
@@ -79,6 +79,7 @@ class Buff:
     dot_tough: float = 0.0
     source_tag: str = ""
     active: bool = True
+    applied_turn: int = -1
 
     def stack_add(self, amount: int = 1):
         self.stacks = min(self.max_stacks, self.stacks + amount)
@@ -179,10 +180,25 @@ class Unit:
         return total
 
     def add_buff(self, b: Buff):
-        # 同名同源可叠层
+        # 同名同源刷新持续时间，避免重复叠加多份；叠层类按 max_stacks 累加
         for old in self.buffs:
-            if old.active and old.name == b.name and old.owner == b.owner and old.max_stacks > 1:
-                old.stack_add(b.stacks)
+            if old.active and old.name == b.name and old.owner == b.owner and old.kind == b.kind:
+                if old.max_stacks > 1 or b.max_stacks > 1:
+                    cap = max(old.max_stacks, b.max_stacks)
+                    old.stacks = min(cap, old.stacks + b.stacks)
+                    old.max_stacks = cap
+                else:
+                    old.stacks = b.stacks
+                    old.max_stacks = b.max_stacks
+                old.stats = dict(b.stats)
+                old.duration_actions = b.duration_actions
+                old.expire_av = b.expire_av
+                old.dot_mul = b.dot_mul
+                old.dot_element = b.dot_element
+                old.dot_tough = b.dot_tough
+                old.source_tag = b.source_tag
+                old.applied_turn = b.applied_turn
+                old.active = True
                 return
         self.buffs.append(b)
 
@@ -219,7 +235,10 @@ class Battle:
         self.clock = 0.0
         self.max_cycles = opts.get("cycles", 10)
         self.sp = opts.get("sp", 3)
-        self.max_sp = 7
+        self.max_sp = opts.get("max_sp", 5)
+        self.turn_serial = 0
+        self._last_ally_action: Optional[Dict[str, Any]] = None
+        self.last_targets: List[Unit] = []
         self.logs: List[str] = []
         self.dmg_by_source: Dict[str, Dict[str, float]] = {}
         self.total_damage = 0.0
@@ -445,6 +464,7 @@ class Battle:
     def add_buff(self, caster: Unit, target: Unit, b: Buff):
         if not target.alive():
             return
+        b.applied_turn = self.turn_serial
         target.add_buff(b)
         if self.verbosity == "full":
             if b.kind == "dot":
@@ -469,12 +489,19 @@ class Battle:
         elif tsel == "enemies":
             tl = self.alive_enemies()
         elif tsel == "target":
-            tl = src or self.alive_enemies()[:1]
+            tl = src or self.last_targets or self.alive_enemies()[:1]
         elif tsel == "carry":
             others = [u for u in self.alive_allies() if u is not caster]
             dps = [u for u in others if u.data.get("ai", "dps") == "dps"]
             pool = dps or others
-            tl = [max(pool, key=lambda u: u.av)] if pool else []
+            if pool:
+                best = pool[0]
+                for u in pool[1:]:
+                    if u.stat("atk") > best.stat("atk") + 1e-9:
+                        best = u
+                tl = [best]
+            else:
+                tl = []
         elif tsel == "lowest_hp_ally":
             aa = self.alive_allies()
             tl = [min(aa, key=lambda u: u.hp / u.max_hp)] if aa else []
@@ -535,6 +562,9 @@ class Battle:
             else:
                 self.sp_spent += before - self.sp
             self.log(f"  战技点 {before} → {self.sp}", "full")
+        elif kind == "sp_max":
+            self.max_sp = min(12, self.max_sp + int(m.get("val", 1)))
+            self.log(f"  战技点上限 → {self.max_sp}", "full")
         elif kind == "sp_set":
             self.sp = min(self.max_sp, max(0, int(m.get("val", 0))))
         elif kind == "energy":
@@ -739,6 +769,10 @@ class Battle:
             for t in self.pick_target("single", caster):
                 d = self.apply_damage(caster, t, mul, f"普攻·{lvl}段", tough=30 * lvl)
                 self.log(f"  {caster.name} {lvl}段强化普攻 → {t.name} {fmt_num(d)}", "full")
+        elif cid == "bronya_basic_sp":
+            # 布洛妮娅天赋「先人一步」：普攻后自身行动提前 30%（普攻回复 1 战技点由普攻通用逻辑结算）
+            self.advance(caster, 0.3)
+            self.log(f"  {caster.name} 先人一步：行动提前 30%", "full")
         elif cid == "asta_speed":
             n = int(caster.charges.get("蓄能", 0))
             if n > 0:
@@ -765,7 +799,7 @@ class Battle:
             # 真实机制：完全燃烧 + 强化普攻/战技 + 速度+60 + 行动提前100%
             self.advance(caster, 1.0)
             caster.charges["完全燃烧"] = 1
-            caster.add_buff(Buff("完全燃烧", caster.name,
+            self.add_buff(caster, caster, Buff("完全燃烧", caster.name,
                 {"spd_flat": 60.0, "break_eff": 0.25, "break_dmg": 0.20,
                  "break_efficiency": 0.50, "dmg_reduction": 0.40},
                 duration_actions=99, kind="buff"))
@@ -844,8 +878,11 @@ class Battle:
     # -------- 触发钩子
     def run_mechs(self, unit: Unit, trigger: str, **extra):
         for m in unit.data.get("mechs", []):
-            if m.get("trigger", "always") == trigger:
-                self.apply_mechanic(unit, m, extra=extra)
+            if m.get("trigger", "always") != trigger:
+                continue
+            if trigger == "on_ally_action" and m.get("kind") == "follow_up" and extra.get("attacked") is False:
+                continue
+            self.apply_mechanic(unit, m, extra=extra)
 
     def on_break(self, breaker: Unit, target: Unit, element: str):
         dot_map = {
@@ -889,6 +926,9 @@ class Battle:
             if b.expire_av is not None and self.clock >= b.expire_av:
                 continue
             if on_action and b.duration_actions is not None:
+                if b.applied_turn == self.turn_serial:
+                    keep.append(b)
+                    continue
                 b.duration_actions -= 1
                 if b.duration_actions <= 0:
                     continue
@@ -898,6 +938,7 @@ class Battle:
     # -------- 战斗行动
     def take_action(self, unit: Unit):
         self.clock = max(self.clock, unit.av)
+        self.turn_serial += 1
         if unit.side == "enemy":
             self.enemy_action(unit)
         else:
@@ -924,6 +965,13 @@ class Battle:
                 self.trigger_summon(unit, sm)
                 sm.counter = 0
         self.run_mechs(unit, "after_action")
+        # 队友行动后的联动触发（协战追击、蓄层等）
+        if unit.side == "ally" and self._last_ally_action and self._last_ally_action.get("actor") is unit:
+            ctx = self._last_ally_action
+            self._last_ally_action = None
+            for a in self.alive_allies():
+                if a is not unit:
+                    self.run_mechs(a, "on_ally_action", caster=unit, kind=ctx.get("kind"), attacked=ctx.get("attacked"))
 
     def trigger_summon(self, owner: Unit, sm: Summon):
         if sm.name == "神君":
@@ -972,6 +1020,9 @@ class Battle:
         """执行指定动作；非法动作自动降级为普攻"""
         if not u.alive():
             return
+        self.tick_buffs(u, on_action=False)
+        self.last_targets = []
+        dmg0 = self.total_damage
         self.run_mechs(u, "on_turn_start")
         legal = self.legal_actions(u)
         if action == "ult" and "ult" in legal:
@@ -981,6 +1032,7 @@ class Battle:
             self.ult_events += 1
             self.counters["ults"] += 1
             self.after_skill_like(u, "ult")
+            self._last_ally_action = {"actor": u, "kind": "ult", "attacked": self.total_damage > dmg0}
             return
         if action == "skill" and "skill" in legal:
             self.cast_skill(u)
@@ -989,6 +1041,7 @@ class Battle:
                 if a is not u:
                     self.run_mechs(a, "on_ally_skill", caster=u)
             self.after_skill_like(u, "skill")
+            self._last_ally_action = {"actor": u, "kind": "skill", "attacked": self.total_damage > dmg0}
             return
         enhanced = u.enhanced_basic > 0
         if enhanced:
@@ -996,6 +1049,7 @@ class Battle:
             self.cast_basic(u, enhanced=True)
             self.run_mechs(u, "on_basic")
             self.after_skill_like(u, "basic")
+            self._last_ally_action = {"actor": u, "kind": "basic", "attacked": self.total_damage > dmg0}
             return
         self.cast_basic(u, enhanced=False)
         self.run_mechs(u, "on_basic")
@@ -1003,6 +1057,7 @@ class Battle:
             if a is not u:
                 self.run_mechs(a, "on_ally_basic", caster=u)
         self.after_skill_like(u, "basic")
+        self._last_ally_action = {"actor": u, "kind": "basic", "attacked": self.total_damage > dmg0}
 
     def ally_action(self, u: Unit):
         if not u.alive():
@@ -1010,44 +1065,7 @@ class Battle:
         if self.policy is not None:
             self.apply_ally_choice(u, self.policy(self, u))
             return
-        d = u.data
-        self.run_mechs(u, "on_turn_start")
-        # 终结技判定
-        can_ult = u.energy >= u.energy_max - 1e-6
-        if can_ult and u.ult_gate > 0:
-            can_ult = u.charges.get(u.ult_gate_name, 0) >= u.ult_gate
-        if can_ult:
-            self.cast_ult(u)
-            u.energy = 0.0
-            u.ult_count += 1
-            self.ult_events += 1
-            self.counters["ults"] += 1
-            self.after_skill_like(u, "ult")
-            return
-        # 强化普攻
-        if u.enhanced_basic > 0:
-            u.enhanced_basic -= 1
-            self.cast_basic(u, enhanced=True)
-            self.run_mechs(u, "on_basic")
-            self.after_skill_like(u, "basic")
-            return
-        # 选择战技 / 普攻
-        use_skill = self.choose_skill(u)
-        if use_skill:
-            self.cast_skill(u)
-            self.run_mechs(u, "on_skill")
-            # 全队受击/队友施放战技触发
-            for a in self.alive_allies():
-                if a is not u:
-                    self.run_mechs(a, "on_ally_skill", caster=u)
-            self.after_skill_like(u, "skill")
-        else:
-            self.cast_basic(u)
-            self.run_mechs(u, "on_basic")
-            for a in self.alive_allies():
-                if a is not u:
-                    self.run_mechs(a, "on_ally_basic", caster=u)
-            self.after_skill_like(u, "basic")
+        self.apply_ally_choice(u, self.default_action(u))
 
     def after_skill_like(self, u: Unit, kind: str):
         self.run_mechs(u, "on_" + kind + "_after")
@@ -1120,6 +1138,7 @@ class Battle:
             self.log(f"{u.name} 使用{tag} → {who}  {fmt_num(total)}")
         else:
             self.log(f"{u.name} 使用{tag} → {who}")
+        self.last_targets = tl
 
     def cast_basic(self, u: Unit, enhanced: bool = False):
         act = u.data.get("basic", {})
@@ -1177,6 +1196,7 @@ class Battle:
     def enemy_action(self, e: Unit):
         if not e.alive():
             return
+        self.tick_buffs(e, on_action=False)
         self.tick_enemy_dots(e)
         if not e.alive():
             return
@@ -1226,6 +1246,7 @@ class Battle:
                 self.take_action(u)
                 continue
             self.clock = max(self.clock, u.av)
+            self.tick_buffs(u, on_action=False)
             return u
         self.result = "超时"
         return None
@@ -1233,6 +1254,7 @@ class Battle:
     def step_ally_action(self, u: Unit, action: str) -> Dict[str, float]:
         """执行我方角色 u 的动作并推进行动条，返回本步增量统计"""
         d0, b0, u0 = self.total_damage, self.break_events, self.ult_events
+        self.turn_serial += 1
         self.apply_ally_choice(u, action)
         self.finish_action(u)
         return {"damage": self.total_damage - d0,

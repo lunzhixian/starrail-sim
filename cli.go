@@ -21,7 +21,13 @@ var dataJS string
 //go:embed app/assets/engine.js
 var engineJS string
 
-const appVersion = "1.2.3"
+//go:embed app/assets/rl.js
+var rlJS string
+
+//go:embed cli_train.js
+var cliTrainJS string
+
+const appVersion = "1.3.0"
 
 // JS 引导层：把命令行参数组装成与 Python 版 sim.py 一致的模拟配置，并复用引擎的
 // makeAlly / makeEnemy / Battle / renderReport。
@@ -44,6 +50,30 @@ const bootstrapJS = `
     if (custom.enemies) window.SR_ENEMIES = SRSim.deepMerge(window.SR_ENEMIES, custom.enemies);
     if (custom.lightcones) window.SR_LIGHTCONES = SRSim.deepMerge(window.SR_LIGHTCONES, custom.lightcones);
   }
+
+  function runWithPolicy(battle, weights) {
+    var R = window.SRRL;
+    battle.setup();
+    var u = battle.nextAllyDecision(), steps = 0;
+    var ACTS = R.ACTIONS;
+    while (u && steps < 400) {
+      steps += 1;
+      var obs = R.buildObs(battle, u);
+      var legal = battle.legalActions(u);
+      var maskBits = 0;
+      for (var i = 0; i < legal.length; i++) maskBits |= 1 << ACTS.indexOf(legal[i]);
+      var a = R.selectAction(weights, obs, maskBits, true, null).a;
+      battle.stepAllyAction(u, ACTS[a] !== undefined ? ACTS[a] : 'basic');
+      u = battle.nextAllyDecision();
+    }
+    return battle.summary();
+  }
+
+  window.__cliSetPolicy = function (arr) {
+    if (!window.SRRL) throw new Error("rl.js 未加载");
+    if (!arr || arr.length !== window.SRRL.NPARAM) throw new Error("策略权重数量不符：需要 " + window.SRRL.NPARAM + "，实际 " + (arr ? arr.length : 0));
+    window.__CLI_POLICY = Float64Array.from(arr);
+  };
 
   window.__cliRun = function (cfgText) {
     var cfg = JSON.parse(cfgText);
@@ -125,7 +155,9 @@ const bootstrapJS = `
     if (cfg.weak) opt.weakness = cfg.weak.split(",").map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     var enemies = edatas.map(function (d) { return SRSim.makeEnemy(d, opt); });
     var battle = new SRSim.Battle(allies, enemies, opt);
-    var res = battle.run();
+    var res;
+    if (cfg.use_policy && window.__CLI_POLICY && window.SRRL) res = runWithPolicy(battle, window.__CLI_POLICY);
+    else res = battle.run();
     var report = cfg.no_report ? "" : SRSim.renderReport(res, allies, enemies, cfg);
     return JSON.stringify({ summary: res, report: report, warnings: warnings });
   };
@@ -210,14 +242,31 @@ const helpText = `崩坏：星穹铁道 · 纯文本战斗模拟器（命令行�
   --roll-crit           启用随机暴击（默认期望伤害）
   --repeat N            重复模拟 N 次（seed 依次 +1），配合 --jobs 并行
   --batch FILE          批量任务 JSONL 文件（每行一个任务 JSON）
-  --jobs N              并行线程数（0=自动=CPU 核数；仅 --repeat/--batch 生效）
+  --jobs N              并行线程数（0=自动=CPU 核数；仅 --repeat/--batch/--train 生效）
   --version             显示版本号
+
+策略训练（探索最高伤害出招；与网页/APK 同算法：BC 预热 + REINFORCE + 精英回放 + 精英搜索）：
+  --train               训练策略模型（默认伤害优先，保存最佳权重）
+  --train-episodes N    训练局数（默认 80）
+  --train-bc N          BC 预热采样局数（默认 20）
+  --train-batch N       批大小（默认 16）
+  --train-lr F          RL 学习率（默认 0.0003）
+  --train-explore F     每步随机变招探索率（默认 0.3）
+  --train-es-iters N    精英搜索轮数（默认 10，0=跳过）
+  --train-es-pop N      每轮候选数（默认 4）
+  --train-es-eval-n N   候选评估局数（默认 8）
+  --train-es-sigma F    扰动强度（默认 0.05）
+  --train-eval-every N  评估间隔局数（默认 30）
+  --train-eval-n N      评估局数（默认 8）
+  --train-elite N       精英轨迹回放缓冲大小（默认 8，0=关闭）
+  --train-save FILE     模型保存路径（默认 policy.json）
+  --policy FILE         使用训练好的 JSON 策略（--train 保存或网页导出）替代内置决策
 
 说明：
   · 94 名角色默认面板按「法拉拉养成推荐（正式版）」的毕业配装与毕业面板折算，
     未收录的 4 名（阿兰 / 卢卡 / 开拓者·毁灭 / 开拓者·存护）使用默认配装。
   · 单文件版已内嵌全部数据与引擎，无需安装 Python / 联网。
-  · --policy（加载 RL 策略网络 .pt）仅 Python 版 sim.py 支持。
+  · --policy 支持 JSON 策略模型（本程序 --train 保存或网页版导出）；Python 版 sim.py 使用 .pt。
 `
 
 type cliOpts struct {
@@ -249,6 +298,21 @@ type cliOpts struct {
 	repeat     int
 	batch      string
 	jobs       int
+	train      bool
+	trainEpisodes int
+	trainBc    int
+	trainBatch int
+	trainLr    float64
+	trainExplore float64
+	trainEsIters int
+	trainEsPop int
+	trainEsEvalN int
+	trainEsSigma float64
+	trainEvalEvery int
+	trainEvalN int
+	trainEliteK int
+	trainObjective string
+	trainSave  string
 	help       bool
 	version    bool
 }
@@ -266,7 +330,10 @@ func optStr(args []string, i *int, val string, hasVal bool, flag string) (string
 }
 
 func parseArgs(args []string) (*cliOpts, error) {
-	o := &cliOpts{cycles: 10, sp: 3, level: 80, logLevel: "brief", seed: 42, repeat: 1}
+	o := &cliOpts{cycles: 10, sp: 3, level: 80, logLevel: "brief", seed: 42, repeat: 1,
+		trainEpisodes: 80, trainBc: 20, trainBatch: 16, trainLr: 0.0003, trainExplore: 0.3,
+		trainEsIters: 10, trainEsPop: 4, trainEsEvalN: 8, trainEsSigma: 0.05,
+		trainEvalEvery: 30, trainEvalN: 8, trainEliteK: 8, trainObjective: "damage", trainSave: "policy.json"}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if !strings.HasPrefix(a, "-") || a == "-" {
@@ -387,6 +454,58 @@ func parseArgs(args []string) (*cliOpts, error) {
 			if o.batch, err = str(); err != nil {
 				return nil, err
 			}
+		case "--train":
+			o.train = true
+		case "--train-save":
+			if o.trainSave, err = str(); err != nil {
+				return nil, err
+			}
+		case "--train-objective":
+			if o.trainObjective, err = str(); err != nil {
+				return nil, err
+			}
+			if o.trainObjective != "damage" && o.trainObjective != "speed" {
+				return nil, fmt.Errorf("--train-objective 只能是 damage / speed")
+			}
+		case "--train-episodes", "--train-bc", "--train-batch", "--train-es-iters", "--train-es-pop",
+			"--train-es-eval-n", "--train-eval-every", "--train-eval-n", "--train-elite":
+			f, e := num()
+			if e != nil {
+				return nil, e
+			}
+			switch name {
+			case "--train-episodes":
+				o.trainEpisodes = int(*f)
+			case "--train-bc":
+				o.trainBc = int(*f)
+			case "--train-batch":
+				o.trainBatch = int(*f)
+			case "--train-es-iters":
+				o.trainEsIters = int(*f)
+			case "--train-es-pop":
+				o.trainEsPop = int(*f)
+			case "--train-es-eval-n":
+				o.trainEsEvalN = int(*f)
+			case "--train-eval-every":
+				o.trainEvalEvery = int(*f)
+			case "--train-eval-n":
+				o.trainEvalN = int(*f)
+			case "--train-elite":
+				o.trainEliteK = int(*f)
+			}
+		case "--train-lr", "--train-explore", "--train-es-sigma":
+			f, e := num()
+			if e != nil {
+				return nil, e
+			}
+			switch name {
+			case "--train-lr":
+				o.trainLr = *f
+			case "--train-explore":
+				o.trainExplore = *f
+			case "--train-es-sigma":
+				o.trainEsSigma = *f
+			}
 		case "--jobs":
 			f, e := num()
 			if e != nil {
@@ -461,24 +580,33 @@ func run(args []string) int {
 		fmt.Printf("starrail-sim %s\n", appVersion)
 		return 0
 	}
-	if opts.help || (len(opts.team) == 0 && opts.batch == "" && !opts.listSet && !opts.dump && opts.printChar == "") {
+	if opts.help || (len(opts.team) == 0 && opts.batch == "" && !opts.train && !opts.listSet && !opts.dump && opts.printChar == "") {
 		fmt.Print(helpText)
 		if len(args) == 0 {
 			waitOnExit()
 		}
 		return 0
 	}
-	if opts.policy != "" {
-		fmt.Fprintln(os.Stderr, "错误：单文件版不支持 --policy（加载 RL 策略网络 .pt），请使用 Python 版 sim.py --policy <文件>")
-		return 2
+	if opts.train {
+		return runTrain(opts)
 	}
 	if opts.batch != "" || opts.repeat > 1 {
 		return runParallel(opts)
 	}
 
+	var policyWeights []float64
+	if opts.policy != "" {
+		w, err := loadPolicyWeights(opts.policy)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "错误："+err.Error())
+			return 2
+		}
+		policyWeights = w
+	}
+
 	vm := goja.New()
 	vm.Set("window", vm.GlobalObject())
-	for _, src := range []string{dataJS, engineJS, bootstrapJS} {
+	for _, src := range []string{dataJS, engineJS, rlJS, bootstrapJS} {
 		if _, err := vm.RunString(src); err != nil {
 			fmt.Fprintln(os.Stderr, "错误：引擎初始化失败："+err.Error())
 			return 1
@@ -516,6 +644,14 @@ func run(args []string) int {
 		if _, err := vm.RunString("window.__cliApplyCustom(" + string(b) + ")"); err != nil {
 			fmt.Fprintln(os.Stderr, "错误：应用自定义数据失败："+err.Error())
 			return 1
+		}
+	}
+
+	if len(policyWeights) > 0 {
+		b, _ := json.Marshal(policyWeights)
+		if _, err := vm.RunString("window.__cliSetPolicy(" + string(b) + ")"); err != nil {
+			fmt.Fprintln(os.Stderr, "错误：加载策略失败："+err.Error())
+			return 2
 		}
 	}
 
@@ -593,6 +729,7 @@ func run(args []string) int {
 		"no_relic":       opts.noRelic,
 		"seed":           opts.seed,
 		"roll_crit":      opts.rollCrit,
+		"use_policy":     len(policyWeights) > 0,
 		"custom":         customRaw,
 	}
 	if cfg["custom"] == nil {

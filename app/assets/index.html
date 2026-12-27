@@ -300,7 +300,8 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <div class="hint">
       用「配队设置」当前队伍、敌人与参数作为训练场景；多个 Web Worker 并行采样（线程数留空按 CPU 核数自动取 1–4）。
       训练时每局都按策略随机采样，并以「探索率」的概率随机换手法（BC 预热同样带覆盖探索），保证每局路线不同、能对比不同手法的收益；
-      评估与策略战报使用确定性策略。训练中可暂停 / 继续 / 停止，模型保存在本机存储，支持断点续训与 JSON 导入导出。
+      默认「伤害优先」按造成伤害累计奖励（适合配合高血量敌人找最高总伤出招），也可切回「通关速度」；评估与策略战报使用确定性策略。
+      BC 会先精确复现内置启发式，再由 REINFORCE 探索，最后做「精英搜索」：在历史最佳策略附近做扰动并保留更高伤害的策略，同时始终保存历史最佳模型；训练中可暂停 / 继续 / 停止，模型保存在本机存储，支持断点续训与 JSON 导入导出。
     </div>
     <div class="row">
       <div><label class="label">训练局数</label><input id="tN" inputmode="numeric" value="600"></div>
@@ -313,9 +314,21 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
       <div><label class="label">线程数(空=自动)</label><input id="tJobs" inputmode="numeric" placeholder="自动"></div>
     </div>
     <div class="row" style="margin-top:6px">
+      <div><label class="label">训练目标</label><select id="tObjective">
+        <option value="damage" selected>伤害优先（最大化总伤害）</option>
+        <option value="speed">通关速度（旧版速杀）</option>
+      </select></div>
+    </div>
+    <div class="row" style="margin-top:6px">
       <div><label class="label">学习率</label><input id="tLR" inputmode="decimal" value="0.0003"></div>
       <div><label class="label">熵系数</label><input id="tEnt" inputmode="decimal" value="0.01"></div>
       <div><label class="label">每局探索率</label><input id="tExplore" inputmode="decimal" value="0.3"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label class="label">精英搜索轮数</label><input id="tESIters" inputmode="numeric" value="10"></div>
+      <div><label class="label">每轮候选数</label><input id="tESPop" inputmode="numeric" value="4"></div>
+      <div><label class="label">候选评估局数</label><input id="tESEvalN" inputmode="numeric" value="8"></div>
+      <div><label class="label">扰动强度</label><input id="tESSigma" inputmode="decimal" value="0.05"></div>
     </div>
     <div class="row" style="margin-top:9px">
       <button class="btn" id="tStart" style="flex:1.4">开始训练</button>

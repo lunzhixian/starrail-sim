@@ -64,6 +64,7 @@ type batchTask struct {
 	Relic     []string
 	RelicMain []string
 	Log       string
+	UsePolicy bool
 }
 
 var teamSplitRe = regexp.MustCompile(`[,，、\s]+`)
@@ -104,6 +105,7 @@ func defaultTask(opts *cliOpts) batchTask {
 		Relic:     append([]string{}, opts.relics...),
 		RelicMain: append([]string{}, opts.relicMains...),
 		Log:       logLevel,
+		UsePolicy: opts.policy != "",
 	}
 }
 
@@ -347,6 +349,7 @@ func taskToCfgJSON(t batchTask) (string, error) {
 		"seed":          t.Seed,
 		"roll_crit":     t.RollCrit,
 		"weak":          t.Weak,
+		"use_policy":    t.UsePolicy,
 	}
 	if t.HP != nil {
 		cfg["hp"] = *t.HP
@@ -370,7 +373,7 @@ func taskToCfgJSON(t batchTask) (string, error) {
 func initWorkerVM(customRaw json.RawMessage) (*goja.Runtime, error) {
 	vm := goja.New()
 	vm.Set("window", vm.GlobalObject())
-	for _, src := range []string{dataJS, engineJS, bootstrapJS} {
+	for _, src := range []string{dataJS, engineJS, rlJS, bootstrapJS} {
 		if _, err := vm.RunString(src); err != nil {
 			return nil, fmt.Errorf("引擎初始化失败：%v", err)
 		}
@@ -443,6 +446,20 @@ func fmtComma(v float64) string {
 }
 
 func runParallel(opts *cliOpts) int {
+	// --policy：JSON 策略权重（所有任务共用）
+	var policyWeights []float64
+	if opts.policy != "" {
+		w, err := loadPolicyWeights(opts.policy)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "错误："+err.Error())
+			return 2
+		}
+		policyWeights = w
+	}
+	var policyJSON []byte
+	if len(policyWeights) > 0 {
+		policyJSON, _ = json.Marshal(policyWeights)
+	}
 	// --custom 先校验
 	var customRaw json.RawMessage
 	if opts.custom != "" {
@@ -562,6 +579,14 @@ func runParallel(opts *cliOpts) int {
 					results[idx] = batchResult{Index: idx, Tag: tasks[idx].Tag, Seed: tasks[idx].Seed, Error: err.Error()}
 				}
 				return
+			}
+			if len(policyJSON) > 0 {
+				if _, e := vm.RunString("window.__cliSetPolicy(" + string(policyJSON) + ")"); e != nil {
+					for idx := range taskCh {
+						results[idx] = batchResult{Index: idx, Tag: tasks[idx].Tag, Seed: tasks[idx].Seed, Error: e.Error()}
+					}
+					return
+				}
 			}
 			for idx := range taskCh {
 				results[idx] = execTask(vm, idx, tasks[idx])

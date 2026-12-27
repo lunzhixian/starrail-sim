@@ -7049,7 +7049,7 @@
     "desc": "战技 100% 拉条主 C 并赋予巨额增伤，普攻回复战技点，经典拉条拐。",
     "mechs": [
       {
-        "trigger": "on_turn_start",
+        "trigger": "on_basic",
         "kind": "custom",
         "id": "bronya_basic_sp"
       }
@@ -7399,7 +7399,7 @@
     "mechs": [
       {
         "trigger": "on_combat_start",
-        "kind": "sp",
+        "kind": "sp_max",
         "val": 2,
         "name": "天赋·战技点上限+2"
       },

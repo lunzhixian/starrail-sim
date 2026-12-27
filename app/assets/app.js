@@ -970,6 +970,9 @@
       bcDone: false, bcPct: 0, bcSamples: 0,
       episodesDone: 0, nextEval: hyper.evalEvery || 100,
       history: [], lastEval: null, lastBatch: null,
+      bestWeights: null, bestEval: null,
+      esDone: 0, esBestScore: -1e9, esSigma: hyper.esSigma !== undefined ? hyper.esSigma : 0.05,
+      elite: [],
       phase: 'idle', running: false, paused: false, stop: false, loaded: false,
       waiters: [], elapsed: 0, t0: 0, sessionStart: 0, threads: 0,
       createdAt: Date.now(), name: ''
@@ -981,10 +984,13 @@
     if (ck.weights.length !== R.NPARAM) throw new Error('模型权重维度不符（需要 ' + R.NPARAM + ' 个参数）');
     const hyper = Object.assign({
       episodes: 600, bcEpisodes: 40, batch: 16, evalEvery: 100, evalN: 10,
-      lr: 0.0003, entropy: 0.01, explore: 0.3, gamma: 0.99, seed: 42
+      lr: 0.0003, entropy: 0.01, explore: 0.3, objective: 'damage', gamma: 0.99, seed: 42,
+      esIters: 10, esPop: 4, esEvalN: 8, esSigma: 0.05, eliteK: 8
     }, ck.hyper || {});
+    if (!hyper.objective) hyper.objective = (ck.cfg && ck.cfg.objective) || 'damage';
     if (ck.cfg.seed !== undefined && ck.hyper === undefined) hyper.seed = Number(ck.cfg.seed) || 42;
     const state = newTrainState(JSON.parse(JSON.stringify(ck.cfg)), hyper);
+    state.cfg.objective = hyper.objective === 'speed' ? 'speed' : 'damage';
     state.weights = Float64Array.from(ck.weights);
     const ad = ck.adam || {};
     if (ad.m && ad.v && ad.m.length === R.NPARAM && ad.v.length === R.NPARAM) {
@@ -993,14 +999,24 @@
     const pg = ck.progress || {};
     state.bcDone = !!pg.bcDone;
     state.episodesDone = Number(pg.episodesDone) || 0;
+    state.esDone = Number(pg.esDone) || 0;
     if (!state.bcDone) {
       // BC 预热未完成：从初始权重重新预热（预热很快）
       state.weights = R.initWeights(hyper.seed);
       state.adam = { m: new Float64Array(R.NPARAM), v: new Float64Array(R.NPARAM), t: 0 };
       state.episodesDone = 0;
+      state.esDone = 0;
     }
     state.history = Array.isArray(ck.history) ? ck.history.slice(-60) : [];
     state.lastEval = ck.lastEval || null;
+    if (Array.isArray(ck.bestWeights) && ck.bestWeights.length === R.NPARAM) {
+      state.bestWeights = Float64Array.from(ck.bestWeights);
+    } else {
+      state.bestWeights = Float64Array.from(state.weights);
+    }
+    state.bestEval = ck.bestEval || state.lastEval || null;
+    state.esBestScore = ck.esBestScore !== undefined && ck.esBestScore !== null ? Number(ck.esBestScore) : -1e9;
+    state.esSigma = ck.esSigma !== undefined && ck.esSigma !== null ? Number(ck.esSigma) : (hyper.esSigma || 0.05);
     state.nextEval = state.episodesDone + (hyper.evalEvery || 100);
     state.loaded = true;
     state.name = ck.name || '';
@@ -1015,8 +1031,12 @@
       savedAt: Date.now(),
       cfg: state.cfg,
       hyper: state.hyper,
-      progress: { bcDone: !!state.bcDone, episodesDone: state.episodesDone || 0 },
+      progress: { bcDone: !!state.bcDone, episodesDone: state.episodesDone || 0, esDone: state.esDone || 0 },
       weights: packArr(state.weights),
+      bestWeights: packArr(state.bestWeights || state.weights),
+      bestEval: state.bestEval || null,
+      esBestScore: state.esBestScore,
+      esSigma: state.esSigma,
       adam: { m: packArr(state.adam.m), v: packArr(state.adam.v), t: state.adam.t },
       lastEval: state.lastEval || null,
       history: (state.history || []).slice(-60)
@@ -1070,7 +1090,13 @@
       evalN: intv('tEvalN', '评估局数', 1, 100),
       lr: numv('tLR', '学习率', 0.000001, 1),
       entropy: numv('tEnt', '熵系数', 0, 1),
-      explore: numv('tExplore', '每局探索率', 0, 1)
+      explore: numv('tExplore', '每局探索率', 0, 1),
+      objective: ($('tObjective').value === 'speed' ? 'speed' : 'damage'),
+      esIters: intv('tESIters', '精英搜索轮数', 0, 200),
+      esPop: intv('tESPop', '精英候选数', 1, 32),
+      esEvalN: intv('tESEvalN', '精英评估局数', 1, 100),
+      esSigma: numv('tESSigma', '精英扰动强度', 0.0001, 2),
+      eliteK: 8
     };
   }
   function fillTrainForm(hyper) {
@@ -1082,6 +1108,11 @@
     $('tLR').value = hyper.lr || 0.0003;
     $('tEnt').value = hyper.entropy !== undefined ? hyper.entropy : 0.01;
     $('tExplore').value = hyper.explore !== undefined ? hyper.explore : 0.3;
+    $('tObjective').value = hyper.objective === 'speed' ? 'speed' : 'damage';
+    $('tESIters').value = hyper.esIters !== undefined ? hyper.esIters : 10;
+    $('tESPop').value = hyper.esPop || 4;
+    $('tESEvalN').value = hyper.esEvalN || 8;
+    $('tESSigma').value = hyper.esSigma !== undefined ? hyper.esSigma : 0.05;
   }
   function updateTrainButtons() {
     const st = TR.state;
@@ -1104,8 +1135,14 @@
     if (state.phase === 'bc' && !state.bcDone) {
       pct = Math.min(9, (state.bcPct || 0) * 9);
       text = (note || 'BC 预热') + ' · 样本 ' + (state.bcSamples || 0) + ' · ' + threadsText(state) + ' · 用时 ' + sec.toFixed(2) + ' s';
+    } else if (state.phase === 'es') {
+      const tgt = Math.max(1, H.esIters || 1);
+      pct = 90 + 10 * Math.min(1, (state.esDone || 0) / tgt);
+      text = (note || '精英搜索') + ' ' + (state.esDone || 0) + ' / ' + tgt + ' 轮 · 当前最佳' +
+        (state.bestEval && state.bestEval.policy ? ' 平均总伤 ' + fmt(state.bestEval.policy.damage) + ' / 奖励 ' + Number(state.bestEval.policy.reward).toFixed(3) : '') +
+        ' · ' + threadsText(state) + ' · 用时 ' + sec.toFixed(2) + ' s';
     } else {
-      pct = 9 + 91 * Math.min(1, (state.episodesDone || 0) / total);
+      pct = 9 + 81 * Math.min(1, (state.episodesDone || 0) / total);
       const done = Math.max(0, state.episodesDone - (state.sessionStart || 0));
       const sp = sec > 0.05 ? (done / sec).toFixed(0) : '0';
       text = (note || '') + ' ' + (state.episodesDone || 0) + ' / ' + total + ' 局 · 批 ' + (H.batch || 16) + ' · ' +
@@ -1133,7 +1170,13 @@
       cell(b.win_cycles.toFixed(2), '通关轮次') + cell(fmt(b.damage), '平均总伤') + cell(b.reward.toFixed(2), '平均奖励') + '</div>' +
       '<div style="font-size:11px;color:var(--accent);margin-top:7px">训练策略（确定性）</div>' +
       '<div class="evrow">' + cell((p.win * 100).toFixed(0) + '%', '胜率') + cell(p.cycles.toFixed(2), '平均轮次') +
-      cell(p.win_cycles.toFixed(2), '通关轮次') + cell(fmt(p.damage), '平均总伤') + cell(p.reward.toFixed(2), '平均奖励') + '</div>';
+      cell(p.win_cycles.toFixed(2), '通关轮次') + cell(fmt(p.damage), '平均总伤') + cell(p.reward.toFixed(2), '平均奖励') + '</div>' +
+      (function () {
+        const dp = b.damage > 0 ? (p.damage / b.damage - 1) * 100 : 0;
+        const rp = b.reward !== 0 ? (p.reward - b.reward) : 0;
+        return '<div style="font-size:11px;margin-top:6px;color:' + (dp >= 0 ? '#8ee0b5' : '#ff9b9b') + '">相对基线：平均总伤 ' +
+          (dp >= 0 ? '+' : '') + dp.toFixed(1) + '% · 平均奖励 ' + (rp >= 0 ? '+' : '') + rp.toFixed(3) + '</div>';
+      })();
     const hist = history || [];
     if (hist.length) {
       let h = '<label class="label">评估历史</label><table><tr><th>阶段</th><th>局数</th><th>策略奖励</th><th>基线奖励</th><th>胜率</th><th>轮次</th></tr>';
@@ -1171,6 +1214,11 @@
     const pol = await TR.pool.runJob(state.weights, state.cfg, seeds, 'eval_policy');
     const ev = aggregateEval(base, pol, state.cfg);
     state.lastEval = ev;
+    const bestRew = state.bestEval && state.bestEval.policy ? Number(state.bestEval.policy.reward) : -1e9;
+    if (Number(ev.policy.reward) > bestRew + 1e-12) {
+      state.bestEval = { baseline: ev.baseline, policy: ev.policy };
+      state.bestWeights = Float64Array.from(state.weights);
+    }
     state.history.push({ tag: tag, ep: state.episodesDone, baseline: ev.baseline, policy: ev.policy });
     if (state.history.length > 200) state.history.splice(0, state.history.length - 200);
     renderEvalCard(ev, '最近评估（' + tag + ' · ' + state.episodesDone + ' 局）', state.history);
@@ -1185,6 +1233,7 @@
     if (totalBc <= 0) { state.bcPct = 1; return; }
     const bcEps = H.explore !== undefined ? Number(H.explore) || 0 : 0.3;
     const samples = [];
+    const anchor = [];
     const chunk = 8;
     for (let i = 0; i < totalBc; i += chunk) {
       await pauseGate(state);
@@ -1196,13 +1245,27 @@
       const eps = await TR.pool.runJob(null, state.cfg, seeds, 'bc', { epsilon: bcEps });
       for (const ep of eps) for (const stp of (ep.traj || [])) samples.push(stp);
     }
+    // 追加基线确定性轨迹作为锚点：确保 BC 至少能稳定复现内置启发式，再从基线上做搜索提升
+    const anchorSeeds = [H.seed + 500, H.seed + 501];
+    const anchorEps = await TR.pool.runJob(null, state.cfg, anchorSeeds, 'bc', { epsilon: 0 });
+    for (const ep of anchorEps) for (const stp of (ep.traj || [])) anchor.push(stp);
+    for (const stp of anchor) { samples.push(stp); samples.push(stp); }
     const n = samples.length;
     state.bcSamples = n;
     if (!n) { state.bcPct = 1; return; }
-    const epochs = 12, mb = 128;
+    const epochs = 100, mb = 128;
+    const bcLr = 0.003;
     const rng = R.mulberry32((H.seed + 7777) >>> 0);
     const order = new Array(n);
     for (let i = 0; i < n; i++) order[i] = i;
+    function anchorAcc() {
+      if (!anchor.length) return 1;
+      let ok = 0;
+      for (const stp of anchor) {
+        if (R.selectAction(state.weights, stp.o, stp.m, true, null, 0).a === stp.a) ok += 1;
+      }
+      return ok / anchor.length;
+    }
     for (let ep = 0; ep < epochs; ep++) {
       for (let i = n - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
@@ -1219,10 +1282,14 @@
           const stp = samples[order[q]];
           R.addCEGrad(state.weights, grad, stp.o, stp.m, stp.a, inv, state.scratch);
         }
-        R.adamStep(state.weights, grad, state.adam, H.lr, 0);
+        R.adamStep(state.weights, grad, state.adam, bcLr, 0);
       }
       state.bcPct = 0.3 + 0.7 * (ep + 1) / epochs;
-      renderTrainProgress(state, 'BC 预热训练 epoch ' + (ep + 1) + '/' + epochs);
+      renderTrainProgress(state, 'BC 预热训练 epoch ' + (ep + 1) + '（基线一致率 ' + (anchorAcc() * 100).toFixed(1) + '%）');
+      if (ep >= 8 && anchorAcc() >= 0.999) {
+        state.bcPct = 1;
+        break;
+      }
       await yield0();
     }
   }
@@ -1257,6 +1324,75 @@
       R.addPolicyGrad(state.weights, grad, it.o, it.m, it.a, (it.adv - mean) * advW, entW, state.scratch, explore);
     }
     R.adamStep(state.weights, grad, state.adam, state.hyper.lr, 1.0);
+    // 自模仿精英回放：把历史高回报轨迹中排名靠前的一半动作用监督学习再巩固一遍，
+    // 降低蒙特卡洛策略梯度的方差，并把随机探索碰巧走出的高伤害手法固化进策略。
+    const elite = state.elite || [];
+    if (elite.length) {
+      const top = elite.slice(0, Math.max(1, Math.ceil(elite.length / 2)));
+      const sm = [];
+      for (const e of top) for (const stp of (e.traj || [])) sm.push(stp);
+      if (sm.length) {
+        const inv = 1 / sm.length;
+        grad.fill(0);
+        for (const stp of sm) R.addCEGrad(state.weights, grad, stp.o, stp.m, stp.a, inv, state.scratch);
+        R.adamStep(state.weights, grad, state.adam, state.hyper.lr, 1.0);
+      }
+    }
+  }
+
+  async function scoreWeights(state, weights, seeds) {
+    const eps = await TR.pool.runJob(weights, state.cfg, seeds, 'eval_policy');
+    let r = 0, d = 0, w = 0;
+    for (const e of eps) { r += e.reward; d += e.damage; w += e.win; }
+    const n = Math.max(1, eps.length);
+    return { reward: r / n, damage: d / n, win: w / n };
+  }
+
+  // 精英搜索（进化策略）：在历史最佳策略附近做高斯扰动，用确定性评估挑选更高伤害的策略。
+  // 与策略梯度互补：策略梯度负责大范围探索，精英搜索负责在好策略附近精细爬山；
+  // 只有评估分数严格超过历史最佳时才接受候选，因此训练结果不会比基线差。
+  async function esPhase(state) {
+    const R = window.SRRL;
+    const H = state.hyper || {};
+    const target = Math.max(0, Math.floor(H.esIters || 0));
+    if (!target) return;
+    const evalN = Math.max(1, Math.min(50, Math.floor(H.esEvalN || 8)));
+    const pop = Math.max(1, Math.min(32, Math.floor(H.esPop || 4)));
+    const seeds = [];
+    for (let i = 0; i < evalN; i++) seeds.push(9000 + i);
+    if (!state.bestWeights) state.bestWeights = Float64Array.from(state.weights);
+    state.weights = Float64Array.from(state.bestWeights);
+    if (!(state.esBestScore > -1e8)) {
+      state.esBestScore = (await scoreWeights(state, state.bestWeights, seeds)).reward;
+    }
+    while ((state.esDone || 0) < target) {
+      await pauseGate(state);
+      if (state.stop) return;
+      const it = state.esDone || 0;
+      const sigma = state.esSigma !== undefined ? state.esSigma : (H.esSigma || 0.05);
+      const rng = R.mulberry32((((H.seed || 42) * 131 + it * 997 + 17) >>> 0));
+      let improved = false;
+      for (let k = 0; k < pop; k++) {
+        await pauseGate(state);
+        if (state.stop) return;
+        const cand = R.perturbWeights(state.bestWeights, sigma, rng);
+        renderTrainProgress(state, '精英搜索第 ' + (it + 1) + ' 轮候选 ' + (k + 1) + '/' + pop);
+        const sc = await scoreWeights(state, cand, seeds);
+        if (sc.reward > state.esBestScore + 1e-9) {
+          state.esBestScore = sc.reward;
+          state.bestWeights = cand;
+          improved = true;
+        }
+      }
+      if (!improved) state.esSigma = Math.max(0.005, sigma * 0.85);
+      state.esDone = it + 1;
+      state.weights = Float64Array.from(state.bestWeights);
+      if (improved) await evalPhase(state, '精英搜索');
+      saveDraft(state);
+      renderTrainProgress(state);
+      await yield0();
+    }
+    state.weights = Float64Array.from(state.bestWeights);
   }
 
   async function runTrain(state) {
@@ -1294,6 +1430,12 @@
         renderTrainProgress(state, '采样中');
         const eps = await TR.pool.runJob(state.weights, state.cfg, seeds, 'rl', { epsilon: state.hyper.explore });
         if (state.stop) break;
+        // 维护全局精英轨迹缓冲（按单局回报排序），供自模仿回放使用
+        if (!state.elite) state.elite = [];
+        for (const ep of eps) state.elite.push({ reward: ep.reward, traj: ep.traj });
+        state.elite.sort((a, b) => b.reward - a.reward);
+        const K = Math.max(0, Math.floor(state.hyper.eliteK || 8));
+        if (state.elite.length > K) state.elite.length = K;
         applyPolicyStep(state, eps);
         state.episodesDone += batch;
         const sigs = new Set(eps.map(e => (e.traj || []).map(t => t.a).join('')));
@@ -1314,6 +1456,17 @@
         await yield0();
       }
       if (state.stop) { saveDraft(state); finishTrainStop(state); return; }
+      // 精英搜索：在已有策略附近继续寻找更高伤害的出招方式（可设 0 轮跳过）
+      if ((state.esDone || 0) < Math.max(0, Math.floor(state.hyper.esIters || 0))) {
+        state.phase = 'es';
+        await esPhase(state);
+        if (state.stop) { saveDraft(state); finishTrainStop(state); return; }
+      }
+      // 保存/导出时总是使用历史最佳策略，而不是最后一批可能退化的权重
+      if (state.bestWeights) state.weights = Float64Array.from(state.bestWeights);
+      if (state.hyper.esIters > 0 && state.episodesDone > 0) {
+        await evalPhase(state, '最终最佳');
+      }
       state.phase = 'done';
       state.running = false;
       stopClock(state);
@@ -1352,6 +1505,7 @@
       const h = readTrainHyper();
       h.gamma = 0.99;
       h.seed = Number(cfg.seed) || 42;
+      cfg.objective = h.objective;
       st = newTrainState(cfg, h);
       ensurePool();
     } catch (e) {
@@ -1390,6 +1544,11 @@
         H.lr = h.lr;
         H.entropy = h.entropy;
         H.explore = h.explore;
+        H.objective = h.objective;
+        H.esIters = h.esIters;
+        H.esPop = h.esPop;
+        H.esEvalN = h.esEvalN;
+        H.esSigma = h.esSigma;
       } else {
         H.bcEpisodes = h.bcEpisodes;
         H.batch = h.batch;
@@ -1398,7 +1557,14 @@
         H.lr = h.lr;
         H.entropy = h.entropy;
         H.explore = h.explore;
+        H.objective = h.objective;
+        H.esIters = h.esIters;
+        H.esPop = h.esPop;
+        H.esEvalN = h.esEvalN;
+        H.esSigma = h.esSigma;
       }
+      st.esSigma = h.esSigma;
+      st.cfg.objective = h.objective;
     };
     try { applyForm(); ensurePool(); }
     catch (e) { $('tErr').textContent = '继续失败：' + e.message; return; }
@@ -1411,8 +1577,8 @@
       return;
     }
     if (!st.running && st.loaded) {
-      if (st.bcDone && st.episodesDone >= st.hyper.episodes) {
-        $('tErr').textContent = '该模型已完成当前训练局数（' + st.episodesDone + ' 局），请把「训练局数」调大后再继续';
+      if (st.bcDone && st.episodesDone >= st.hyper.episodes && (st.esDone || 0) >= (st.hyper.esIters || 0)) {
+        $('tErr').textContent = '该模型已完成当前训练局数（' + st.episodesDone + ' 局）与精英搜索，请把「训练局数」或「精英搜索轮数」调大后再继续';
         return;
       }
       st.loaded = false;

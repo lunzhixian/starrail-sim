@@ -139,10 +139,12 @@
     var names = (cfg.team || ['流萤', '忘归人', '阮·梅', '灵砂']).map(function (n) { return S.resolveName(n, idxC, '角色'); });
     var ename = S.resolveName(cfg.enemy || '标准靶子', idxE, '敌人');
     var cycles = Number(cfg.cycles) || 10;
+    var objective = cfg.objective === 'speed' ? 'speed' : 'damage';
 
     var env = {
       cfg: cfg,
       cycles: cycles,
+      objective: objective,
       battle: null,
       unit: null,
       totalEnemyHp: 1,
@@ -208,24 +210,38 @@
         var avDelta = Math.max(0, battle.clock - env.lastAv);
         env.lastAv = battle.clock;
 
-        // ---- 奖励：与 gym_env 相同，以速杀为核心 ----
-        var reward = 0.3 * delta.damage / env.totalEnemyHp;
-        reward += 0.05 * delta.breaks;
-        reward -= 0.01 * (avDelta / CYCLE_AV);
+        // ---- 奖励：damage=最大化总伤害（默认），speed=速杀通关（旧版）----
+        var reward;
+        if (objective === 'speed') {
+          reward = 0.3 * delta.damage / env.totalEnemyHp;
+          reward += 0.05 * delta.breaks;
+          reward -= 0.01 * (avDelta / CYCLE_AV);
+        } else {
+          // 伤害优先：每造成 100% 敌方血量伤害记 1 分，击破给少量引导，时间成本极小；
+          // 击杀只给 0.2 奖励，不再用高额速度奖励盖过输出手法差异。
+          reward = delta.damage / env.totalEnemyHp;
+          reward += 0.02 * delta.breaks;
+          reward -= 0.002 * (avDelta / CYCLE_AV);
+        }
         if (action === 'ult' && delta.ults === 0) reward -= 0.05;
 
         var done = false;
         env.unit = battle.nextAllyDecision();
         if (!env.unit) {
           done = true;
-          if (battle.result === '胜利') {
-            var speedBonus = Math.max(0, (env.cycles - battle.clock / CYCLE_AV) / Math.max(1, env.cycles));
-            reward += 4 + 3 * speedBonus;
-          } else if (battle.result === '失败') {
-            reward -= 3;
+          if (objective === 'speed') {
+            if (battle.result === '胜利') {
+              var speedBonus = Math.max(0, (env.cycles - battle.clock / CYCLE_AV) / Math.max(1, env.cycles));
+              reward += 4 + 3 * speedBonus;
+            } else if (battle.result === '失败') {
+              reward -= 3;
+            } else {
+              var hpLeft = battle.enemies.reduce(function (t, e) { return t + e.hp; }, 0) / env.totalEnemyHp;
+              reward -= 1.5 + 1.0 * hpLeft;
+            }
           } else {
-            var hpLeft = battle.enemies.reduce(function (t, e) { return t + e.hp; }, 0) / env.totalEnemyHp;
-            reward -= 1.5 + 1.0 * hpLeft;
+            if (battle.result === '胜利') reward += 0.2;
+            else if (battle.result === '失败') reward -= 0.5;
           }
         }
         return {
@@ -482,12 +498,25 @@
     };
   }
 
+  // 精英搜索：对策略网络权重做高斯扰动，作为候选策略交给环境评估
+  function perturbWeights(w, sigma, rng) {
+    var out = new Float64Array(NPARAM);
+    var s = sigma || 0.05;
+    for (var i = 0; i < NPARAM; i++) {
+      var u = rng ? rng() : Math.random();
+      if (u < 1e-12) u = 1e-12;
+      var v = rng ? rng() : Math.random();
+      out[i] = w[i] + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+    return out;
+  }
+
   global.SRRL = {
     OBS_DIM: OBS_DIM, ACTIONS: ACTIONS, HIDDEN: HIDDEN, NPARAM: NPARAM,
     mulberry32: mulberry32,
     buildObs: buildObs, makeEnv: makeEnv,
     initWeights: initWeights, forward: forward, selectAction: selectAction,
     makeScratch: makeScratch, addCEGrad: addCEGrad, addPolicyGrad: addPolicyGrad,
-    adamStep: adamStep, rollout: rollout
+    adamStep: adamStep, rollout: rollout, perturbWeights: perturbWeights
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -110,10 +110,12 @@ class StarRailEnv:
         eidolons: Optional[Dict[str, int]] = None,
         lightcones: Optional[Dict[str, str]] = None,
         verbosity: str = "none",
+        objective: str = "damage",
     ):
         self.team = team or ["流萤", "忘归人", "阮·梅", "灵砂"]
         self.enemy = enemy or "标准靶子"
         self.cycles = cycles
+        self.objective = objective if objective in ("damage", "speed") else "damage"
         self.seed = seed
         self.hp = hp
         self.defense = defense
@@ -207,10 +209,18 @@ class StarRailEnv:
         av_delta = max(0.0, self.battle.clock - self.last_av)
         self.last_av = self.battle.clock
 
-        # ---- 奖励设计：以速杀为核心，伤害与击破为引导 ----
-        reward = 0.3 * delta["damage"] / self.total_enemy_hp   # 伤害引导
-        reward += 0.05 * delta["breaks"]                       # 弱点击破
-        reward -= 0.01 * (av_delta / 150.0)                    # 时间成本
+        # ---- 奖励设计 ----
+        if self.objective == "speed":
+            # 旧版速杀目标
+            reward = 0.3 * delta["damage"] / self.total_enemy_hp   # 伤害引导
+            reward += 0.05 * delta["breaks"]                       # 弱点击破
+            reward -= 0.01 * (av_delta / 150.0)                    # 时间成本
+        else:
+            # 伤害优先：每造成 100% 敌方血量伤害记 1 分，击破少量引导，时间成本极小；
+            # 击杀只给 0.2 奖励，避免速度奖励盖过输出手法差异。
+            reward = delta["damage"] / self.total_enemy_hp
+            reward += 0.02 * delta["breaks"]
+            reward -= 0.002 * (av_delta / 150.0)
         if a == "ult" and delta["ults"] == 0:
             reward -= 0.05                                     # 非法动作惩罚
 
@@ -219,14 +229,20 @@ class StarRailEnv:
         self.current_unit = self.battle.next_ally_decision()
         if self.current_unit is None:
             terminated = True
-            if self.battle.result == "胜利":
-                speed_bonus = max(0.0, (self.cycles - self.battle.clock / 150.0) / max(1.0, self.cycles))
-                reward += 4.0 + 3.0 * speed_bonus
-            elif self.battle.result == "失败":
-                reward -= 3.0
+            if self.objective == "speed":
+                if self.battle.result == "胜利":
+                    speed_bonus = max(0.0, (self.cycles - self.battle.clock / 150.0) / max(1.0, self.cycles))
+                    reward += 4.0 + 3.0 * speed_bonus
+                elif self.battle.result == "失败":
+                    reward -= 3.0
+                else:
+                    hp_left = sum(e.hp for e in self.battle.enemies) / self.total_enemy_hp
+                    reward -= 1.5 + 1.0 * hp_left
             else:
-                hp_left = sum(e.hp for e in self.battle.enemies) / self.total_enemy_hp
-                reward -= 1.5 + 1.0 * hp_left
+                if self.battle.result == "胜利":
+                    reward += 0.2
+                elif self.battle.result == "失败":
+                    reward -= 0.5
         obs = (build_obs(self.battle, self.current_unit)
                if self.current_unit is not None else np.zeros(OBS_DIM, dtype=np.float32))
         info = {

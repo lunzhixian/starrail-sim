@@ -67,7 +67,7 @@
       duration_actions: opt.actions !== undefined ? opt.actions : (opt.av !== undefined ? null : 2),
       expire_av: opt.av !== undefined ? opt.clock + opt.av : null,
       dot_mul: opt.dot_mul || 0, dot_element: opt.dot_element || '',
-      source_tag: opt.tag || '', active: true
+      source_tag: opt.tag || '', active: true, applied_turn: -1
     };
   }
 
@@ -303,9 +303,25 @@
       return t;
     }
     addBuff(b) {
+      // 同名同源的增益/减益刷新持续时间，而不是重复叠加成多份（叠层类按 max_stacks 累加）
       for (const old of this.buffs) {
-        if (old.active && old.name === b.name && old.owner === b.owner && old.max_stacks > 1) {
-          old.stacks = Math.min(old.max_stacks, old.stacks + b.stacks);
+        if (old.active && old.name === b.name && old.owner === b.owner && old.kind === b.kind) {
+          if (old.max_stacks > 1 || b.max_stacks > 1) {
+            const cap = Math.max(old.max_stacks, b.max_stacks);
+            old.stacks = Math.min(cap, old.stacks + b.stacks);
+            old.max_stacks = cap;
+          } else {
+            old.stacks = b.stacks;
+            old.max_stacks = b.max_stacks;
+          }
+          old.stats = Object.assign({}, b.stats);
+          old.duration_actions = b.duration_actions;
+          old.expire_av = b.expire_av;
+          old.dot_mul = b.dot_mul;
+          old.dot_element = b.dot_element;
+          old.source_tag = b.source_tag;
+          old.applied_turn = b.applied_turn;
+          old.active = true;
           return;
         }
       }
@@ -335,7 +351,10 @@
       this.clock = 0;
       this.max_cycles = opts.cycles || 10;
       this.sp = opts.sp !== undefined ? opts.sp : 3;
-      this.max_sp = 7;
+      this.max_sp = opts.max_sp !== undefined ? opts.max_sp : 5;
+      this.turn_serial = 0;
+      this._lastAllyAction = null;
+      this._lastTargets = null;
       this.logs = [];
       this.dmgBySource = {};
       this.total_damage = 0;
@@ -499,6 +518,7 @@
 
     addBuff(caster, target, b) {
       if (!target.alive()) return;
+      b.applied_turn = this.turn_serial;
       target.addBuff(b);
       if (this.verbosity === 'full') {
         this.log('  ' + target.name + ' 获得 [' + b.name + '] ' +
@@ -511,12 +531,19 @@
       if (tsel === 'allies') return this.aliveAllies();
       if (tsel === 'other_allies') return this.aliveAllies().filter(u => u !== caster);
       if (tsel === 'enemies') return this.aliveEnemies();
-      if (tsel === 'target') return src && src.length ? src : this.aliveEnemies().slice(0, 1);
+      if (tsel === 'target') {
+        if (src && src.length) return src;
+        if (this._lastTargets && this._lastTargets.length) return this._lastTargets;
+        return this.aliveEnemies().slice(0, 1);
+      }
       if (tsel === 'carry') {
         const others = this.aliveAllies().filter(u => u !== caster);
         const dps = others.filter(u => (u.data.ai || 'dps') === 'dps');
         const pool = dps.length ? dps : others;
-        return pool.length ? [pool.slice().sort((a, b) => b.av - a.av)[0]] : [];
+        if (!pool.length) return [];
+        let best = pool[0];
+        for (const u of pool) if (u.stat('atk') > best.stat('atk') + 1e-9) best = u;
+        return [best];
       }
       if (tsel === 'lowest_hp_ally') {
         const aa = this.aliveAllies();
@@ -565,6 +592,9 @@
         this.sp = clamp(this.sp + (m.val || 1), 0, this.max_sp);
         if (this.sp > before) this.sp_gained += this.sp - before; else this.sp_spent += before - this.sp;
         this.log('  战技点 ' + before + ' → ' + this.sp, 'full');
+      } else if (kind === 'sp_max') {
+        this.max_sp = Math.min(12, this.max_sp + (m.val || 1));
+        this.log('  战技点上限 → ' + this.max_sp, 'full');
       } else if (kind === 'sp_set') {
         this.sp = clamp(m.val || 0, 0, this.max_sp);
       } else if (kind === 'energy') {
@@ -734,6 +764,10 @@
           const d = this.applyDamage(caster, t, mul, '普攻·' + lvl + '段', caster.element, { tough: 30 * lvl });
           this.log('  ' + caster.name + ' ' + lvl + '段强化普攻 → ' + t.name + ' ' + fmt(d), 'full');
         }
+      } else if (id === 'bronya_basic_sp') {
+        // 布洛妮娅天赋「先人一步」：普攻后自身行动提前 30%（普攻回复 1 战技点由普攻通用逻辑结算）
+        this.advance(caster, 0.3);
+        this.log('  ' + caster.name + ' 先人一步：行动提前 30%', 'full');
       } else if (id === 'asta_speed') {
         const n = Math.floor(caster.charges['蓄能'] || 0);
         if (n > 0) for (const a of this.aliveAllies()) this.addBuff(caster, a,
@@ -747,7 +781,7 @@
       } else if (id === 'firefly_ult_real') {
         this.advance(caster, 1.0);
         caster.charges['完全燃烧'] = 1;
-        caster.addBuff(makeBuff('完全燃烧', caster.name,
+        this.addBuff(caster, caster, makeBuff('完全燃烧', caster.name,
           { spd_flat: 60.0, break_eff: 0.25, break_dmg: 0.20, break_efficiency: 0.50, dmg_reduction: 0.40 },
           { actions: 99, clock: this.clock }));
         caster.enhanced_basic = 3; caster.enhanced_mul = 2.0; caster.enhanced_tough = 15;
@@ -822,7 +856,12 @@
     }
 
     runMechs(unit, trigger, extra) {
-      for (const m of (unit.data.mechs || [])) if ((m.trigger || 'always') === trigger) this.applyMechanic(unit, m, null, extra);
+      for (const m of (unit.data.mechs || [])) {
+        if ((m.trigger || 'always') !== trigger) continue;
+        // 队友只是施放增益/治疗、未造成伤害时，不触发依赖攻击的友方追击
+        if (trigger === 'on_ally_action' && m.kind === 'follow_up' && extra && extra.attacked === false) continue;
+        this.applyMechanic(unit, m, null, extra);
+      }
     }
     onBreak(breaker, target, element) {
       const map = { '火': ['灼烧', 0.32], '物理': ['裂伤', 0.30], '雷': ['感电', 0.26],
@@ -848,6 +887,8 @@
         if (!b.active) continue;
         if (b.expire_av !== null && this.clock >= b.expire_av) continue;
         if (onAction && b.duration_actions !== null) {
+          // 本回合刚施加的增益不在施放当回合结束时扣回合数（自身增益应覆盖接下来的 N 次行动）
+          if (b.applied_turn === this.turn_serial) { keep.push(b); continue; }
           b.duration_actions -= 1;
           if (b.duration_actions <= 0) continue;
         }
@@ -883,9 +924,18 @@
         else if (sm.trigger === 'every_cycle' && sm.counter >= sm.per) { this.triggerSummon(unit, sm); sm.counter = 0; }
       }
       this.runMechs(unit, 'after_action');
+      // 队友行动后的联动触发（如知更鸟/欢愉命途的协战追击、遐蝶的蓄层）
+      if (unit.side === 'ally' && this._lastAllyAction && this._lastAllyAction.actor === unit) {
+        const ctx = this._lastAllyAction;
+        this._lastAllyAction = null;
+        for (const a of this.aliveAllies()) {
+          if (a !== unit) this.runMechs(a, 'on_ally_action', { caster: unit, kind: ctx.kind, attacked: ctx.attacked });
+        }
+      }
     }
     takeAction(unit) {
       this.clock = Math.max(this.clock, unit.av);
+      this.turn_serial += 1;
       if (unit.side === 'enemy') this.enemyAction(unit); else this.allyAction(unit);
       this.finishAction(unit);
     }
@@ -906,6 +956,7 @@
       }
       const who = tl.map(t => t.name).join(',');
       this.log(u.name + ' 使用' + tag + ' → ' + who + (this.verbosity === 'full' ? '  ' + fmt(total) : ''));
+      this._lastTargets = tl;
     }
     castBasic(u, enhanced) {
       const act = u.data.basic || {};
@@ -966,23 +1017,8 @@
       return false;
     }
     allyAction(u) {
-      this.runMechs(u, 'on_turn_start');
-      let canUlt = u.energy >= u.energy_max - 1e-6;
-      if (canUlt && u.ult_gate > 0) canUlt = (u.charges[u.ult_gate_name] || 0) >= u.ult_gate;
-      if (canUlt) { this.castUlt(u); u.energy = 0; u.ult_count += 1; this.ult_events += 1; this.counters.ults += 1; this.afterSkillLike(u, 'ult'); return; }
-      if (u.enhanced_basic > 0) {
-        u.enhanced_basic -= 1;
-        this.castBasic(u, true); this.runMechs(u, 'on_basic'); this.afterSkillLike(u, 'basic'); return;
-      }
-      if (this.chooseSkill(u)) {
-        this.castSkill(u); this.runMechs(u, 'on_skill');
-        for (const a of this.aliveAllies()) if (a !== u) this.runMechs(a, 'on_ally_skill', { caster: u });
-        this.afterSkillLike(u, 'skill');
-      } else {
-        this.castBasic(u); this.runMechs(u, 'on_basic');
-        for (const a of this.aliveAllies()) if (a !== u) this.runMechs(a, 'on_ally_basic', { caster: u });
-        this.afterSkillLike(u, 'basic');
-      }
+      if (!u.alive()) return;
+      this.applyAllyChoice(u, this.defaultAction(u));
     }
     afterSkillLike(u, kind) {
       this.runMechs(u, 'on_' + kind + '_after');
@@ -990,6 +1026,7 @@
     }
     enemyAction(e) {
       if (!e.alive()) return;
+      this.tickBuffs(e, false);
       this.tickEnemyDots(e);
       if (!e.alive()) return;
       const aa = this.aliveAllies();
@@ -1042,17 +1079,24 @@
     }
     applyAllyChoice(u, action) {
       if (!u.alive()) return;
+      this.tickBuffs(u, false);
+      this._lastTargets = null;
+      const dmg0 = this.total_damage;
       this.runMechs(u, 'on_turn_start');
       const legal = this.legalActions(u);
       if (action === 'ult' && legal.indexOf('ult') >= 0) {
         this.castUlt(u); u.energy = 0; u.ult_count += 1;
         this.ult_events += 1; this.counters.ults += 1;
-        this.afterSkillLike(u, 'ult'); return;
+        this.afterSkillLike(u, 'ult');
+        this._lastAllyAction = { actor: u, kind: 'ult', attacked: this.total_damage > dmg0 };
+        return;
       }
       if (action === 'skill' && legal.indexOf('skill') >= 0) {
         this.castSkill(u); this.runMechs(u, 'on_skill');
         for (const a of this.aliveAllies()) if (a !== u) this.runMechs(a, 'on_ally_skill', { caster: u });
-        this.afterSkillLike(u, 'skill'); return;
+        this.afterSkillLike(u, 'skill');
+        this._lastAllyAction = { actor: u, kind: 'skill', attacked: this.total_damage > dmg0 };
+        return;
       }
       const enhanced = u.enhanced_basic > 0;
       if (enhanced) {
@@ -1060,12 +1104,14 @@
         this.castBasic(u, true);
         this.runMechs(u, 'on_basic');
         this.afterSkillLike(u, 'basic');
+        this._lastAllyAction = { actor: u, kind: 'basic', attacked: this.total_damage > dmg0 };
         return;
       }
       this.castBasic(u, false);
       this.runMechs(u, 'on_basic');
       for (const a of this.aliveAllies()) if (a !== u) this.runMechs(a, 'on_ally_basic', { caster: u });
       this.afterSkillLike(u, 'basic');
+      this._lastAllyAction = { actor: u, kind: 'basic', attacked: this.total_damage > dmg0 };
     }
     nextAllyDecision() {
       const maxSteps = Math.floor(this.max_cycles * CYCLE_AV / 3) + 500;
@@ -1077,6 +1123,7 @@
         if (u.av >= this.max_cycles * CYCLE_AV) { this.result = '超时'; return null; }
         if (u.side === 'enemy') { this.takeAction(u); continue; }
         this.clock = Math.max(this.clock, u.av);
+        this.tickBuffs(u, false);
         return u;
       }
       this.result = '超时';
@@ -1084,6 +1131,7 @@
     }
     stepAllyAction(u, action) {
       const d0 = this.total_damage, b0 = this.break_events, u0 = this.ult_events;
+      this.turn_serial += 1;
       this.applyAllyChoice(u, action);
       this.finishAction(u);
       return { damage: this.total_damage - d0, breaks: this.break_events - b0, ults: this.ult_events - u0 };
