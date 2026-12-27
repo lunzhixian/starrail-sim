@@ -18,7 +18,6 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.distributions import Categorical
 
 from gym_env import ACTIONS, OBS_DIM, StarRailEnv, make_battle_policy
 
@@ -42,18 +41,45 @@ def logits_masked(net, obs, mask, device):
     return net(o).masked_fill(m < 0.5, -1e9)
 
 
-def select_action(net, obs, mask, device, deterministic=False):
+def select_action(net, obs, mask, device, deterministic=False, epsilon=0.0, rng=None):
     logits = logits_masked(net, obs, mask, device)
     probs = F.softmax(logits, dim=-1)
-    dist = Categorical(probs)
-    a = dist.sample() if not deterministic else torch.argmax(probs, dim=-1)
-    return int(a.item()), dist.log_prob(a), dist.entropy()
+    mask_np = (np.asarray(mask) > 0.5)
+    legal = np.flatnonzero(mask_np)
+    if deterministic:
+        a = int(torch.argmax(probs, dim=-1).item())
+    else:
+        if rng is None:
+            rng = np.random.default_rng()
+        # 以 epsilon 概率随机变招（覆盖探索），否则按当前策略分布采样
+        if epsilon > 0 and len(legal) > 0 and rng.random() < epsilon:
+            a = int(legal[int(rng.integers(len(legal)))])
+        else:
+            p = probs.detach().cpu().numpy().astype(np.float64)
+            p = np.where(mask_np, p, 0.0)
+            s = p.sum()
+            if s <= 0:
+                a = int(legal[0]) if len(legal) else 0
+            else:
+                a = int(rng.choice(len(p), p=p / s))
+    # ε-greedy 行为策略：(1-ε)π + ε·均匀（仅合法动作）；对其求梯度可保证探索样本不偏离策略梯度
+    if epsilon > 0 and len(legal) > 0:
+        m_t = torch.as_tensor(mask_np.astype(np.float32), dtype=torch.float32, device=device)
+        peff = (1.0 - epsilon) * probs + (epsilon / len(legal)) * m_t
+        logp = torch.log(peff[a] + 1e-12)
+    else:
+        logp = torch.log(probs[a] + 1e-12)
+    ent = -(probs * torch.log(probs + 1e-12)).sum()
+    return a, logp, ent
 
 
 def rollout(env: StarRailEnv, net=None, deterministic=False, device="cpu",
-            baseline=False, seed=None, collect=False) -> Dict[str, float]:
+            baseline=False, seed=None, collect=False, epsilon=0.0,
+            rng=None) -> Dict[str, float]:
     """跑完整一局；collect=True 时收集轨迹用于策略梯度"""
     obs, _ = env.reset(seed=seed)
+    if rng is None:
+        rng = np.random.default_rng(seed if seed is not None else None)
     traj = []
     total_reward = 0.0
     done = False
@@ -65,7 +91,8 @@ def rollout(env: StarRailEnv, net=None, deterministic=False, device="cpu",
             a = env.baseline_action()
             logp = ent = None
         else:
-            a, logp, ent = select_action(net, obs, mask, device, deterministic)
+            a, logp, ent = select_action(net, obs, mask, device, deterministic,
+                                         epsilon=epsilon, rng=rng)
         if collect:
             traj.append((obs, mask, a, logp, ent))
         obs, r, done, truncated, info = env.step(a)
@@ -84,20 +111,29 @@ def rollout(env: StarRailEnv, net=None, deterministic=False, device="cpu",
 
 
 def bc_pretrain(net, opt, env: StarRailEnv, n_episodes: int, epochs: int = 12,
-                seed0: int = 1000, device: str = "cpu"):
-    """行为克隆：用内置启发式动作监督预训练策略"""
+                seed0: int = 1000, device: str = "cpu", epsilon: float = 0.0):
+    """行为克隆：用内置启发式动作监督预训练策略。
+    epsilon > 0 时带覆盖探索：按概率执行随机合法动作，但监督标签仍是基线动作，
+    让多局采样覆盖不同状态，而不是反复跑同一条确定性轨迹。"""
     obs_l, act_l, mask_l = [], [], []
     for i in range(n_episodes):
         obs, _ = env.reset(seed=seed0 + i)
+        ep_rng = np.random.default_rng(seed0 + i)
         done = False
         steps = 0
         while not done and steps < 400:
             steps += 1
             a = env.baseline_action()
+            mask = env.legal_action_mask()
             obs_l.append(obs)
             act_l.append(a)
-            mask_l.append(env.legal_action_mask())
-            obs, _, done, _, _ = env.step(a)
+            mask_l.append(mask)
+            a_exec = a
+            if epsilon > 0 and ep_rng.random() < epsilon:
+                legal = np.flatnonzero(mask > 0.5)
+                if len(legal) > 1:
+                    a_exec = int(legal[int(ep_rng.integers(len(legal)))])
+            obs, _, done, _, _ = env.step(a_exec)
     O = torch.as_tensor(np.asarray(obs_l), dtype=torch.float32, device=device)
     A = torch.as_tensor(act_l, dtype=torch.long, device=device)
     M = torch.as_tensor(np.asarray(mask_l), dtype=torch.float32, device=device)
@@ -175,6 +211,8 @@ def main():
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--gamma", type=float, default=0.99)
     p.add_argument("--entropy", type=float, default=0.01)
+    p.add_argument("--explore", type=float, default=0.3,
+                   help="训练时每步随机变招的探索率（0=纯策略采样；BC 与 RL 均生效）")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--save", default="policy.pt")
     p.add_argument("--policy", default="")
@@ -225,10 +263,11 @@ def main():
                                 {"cycles": args.cycles, "log": "brief", "seed": args.seed}))
         return
 
-    print(f"场景：{args.team} VS {args.enemy} · {args.cycles} 轮")
+    print(f"场景：{args.team} VS {args.enemy} · {args.cycles} 轮 · 探索率 {args.explore:g}")
     t0 = time.time()
     if args.bc_episodes:
-        n = bc_pretrain(net, opt, env, args.bc_episodes, device=device)
+        n = bc_pretrain(net, opt, env, args.bc_episodes, device=device,
+                        epsilon=max(0.0, min(1.0, args.explore)))
         print(f"BC 预热完成：{n} 个决策样本，用时 {time.time()-t0:.1f}s", flush=True)
         print_eval("BC后")
     if args.bc_only:
@@ -244,7 +283,7 @@ def main():
         for k in range(batch):
             ep_id = args.seed + 100000 + (bi - 1) * batch + k
             eps.append(rollout(env, net, deterministic=False, device=device,
-                               seed=ep_id, collect=True))
+                               seed=ep_id, collect=True, epsilon=args.explore))
         batch_update(net, opt, [e["traj"] for e in eps], args.gamma, args.entropy, device)
         done_ep = bi * batch
         if done_ep >= next_eval or bi == n_batches:

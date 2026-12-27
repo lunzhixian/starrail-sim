@@ -298,8 +298,9 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
   <div class="card">
     <h2>训练策略网络 <small>BC 行为克隆 + REINFORCE · 40→64→64→3</small></h2>
     <div class="hint">
-      用「配队设置」当前队伍、敌人与参数作为训练场景；多个 Web Worker 并行采样（线程数留空按 CPU 核数自动取 1–4），
-      训练中可暂停 / 继续 / 停止，模型保存在本机存储，支持断点续训与 JSON 导入导出。
+      用「配队设置」当前队伍、敌人与参数作为训练场景；多个 Web Worker 并行采样（线程数留空按 CPU 核数自动取 1–4）。
+      训练时每局都按策略随机采样，并以「探索率」的概率随机换手法（BC 预热同样带覆盖探索），保证每局路线不同、能对比不同手法的收益；
+      评估与策略战报使用确定性策略。训练中可暂停 / 继续 / 停止，模型保存在本机存储，支持断点续训与 JSON 导入导出。
     </div>
     <div class="row">
       <div><label class="label">训练局数</label><input id="tN" inputmode="numeric" value="600"></div>
@@ -314,6 +315,7 @@ pre{background:#10141d;border:1px solid var(--line);border-radius:8px;padding:10
     <div class="row" style="margin-top:6px">
       <div><label class="label">学习率</label><input id="tLR" inputmode="decimal" value="0.0003"></div>
       <div><label class="label">熵系数</label><input id="tEnt" inputmode="decimal" value="0.01"></div>
+      <div><label class="label">每局探索率</label><input id="tExplore" inputmode="decimal" value="0.3"></div>
     </div>
     <div class="row" style="margin-top:9px">
       <button class="btn" id="tStart" style="flex:1.4">开始训练</button>

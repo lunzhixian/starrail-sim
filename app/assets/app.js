@@ -900,9 +900,10 @@
       slots: slots,
       alive() { return slots.filter(s => !s.dead); },
       dispose() { slots.forEach(s => { try { s.w.terminate(); } catch (e) {} }); slots.length = 0; },
-      async runJob(weights, cfg, seeds, mode) {
+      async runJob(weights, cfg, seeds, mode, opt) {
+        const epsilon = opt && opt.epsilon !== undefined ? Number(opt.epsilon) || 0 : 0;
         const live = slots.filter(s => !s.dead);
-        if (!live.length) return runInline(weights, cfg, seeds, mode);
+        if (!live.length) return runInline(weights, cfg, seeds, mode, epsilon);
         const nchunk = Math.max(1, Math.min(live.length, seeds.length));
         const chunks = [];
         for (let i = 0; i < nchunk; i++) chunks.push([]);
@@ -910,10 +911,10 @@
         const results = await Promise.all(chunks.map(async (chunk, idx) => {
           if (!chunk.length) return [];
           try {
-            return await postOne(live[idx], { weights: weights || null, cfg: cfg, seeds: chunk, mode: mode });
+            return await postOne(live[idx], { weights: weights || null, cfg: cfg, seeds: chunk, mode: mode, epsilon: epsilon });
           } catch (e) {
             // 某个 Worker 异常时由主线程兜底，保证训练/评估不中断
-            return runInline(weights, cfg, chunk, mode);
+            return runInline(weights, cfg, chunk, mode, epsilon);
           }
         }));
         return [].concat.apply([], results);
@@ -922,16 +923,17 @@
     return pool;
   }
 
-  function runInline(weights, cfg, seeds, mode) {
+  function runInline(weights, cfg, seeds, mode, epsilon) {
     const R = window.SRRL;
     if (!R) throw new Error('rl.js 未加载');
     const env = R.makeEnv(cfg);
     const w = weights ? Float64Array.from(weights) : null;
+    const eps = Number(epsilon) || 0;
     const out = [];
     for (let i = 0; i < seeds.length; i++) {
       const seed = seeds[i];
-      if (mode === 'bc') out.push(R.rollout(env, null, { seed: seed, baseline: true, collect: true }));
-      else if (mode === 'rl') out.push(R.rollout(env, w, { seed: seed, deterministic: false, collect: true }));
+      if (mode === 'bc') out.push(R.rollout(env, null, { seed: seed, baseline: true, coverage: true, epsilon: eps, collect: true }));
+      else if (mode === 'rl') out.push(R.rollout(env, w, { seed: seed, deterministic: false, epsilon: eps, collect: true }));
       else if (mode === 'eval_base') out.push(R.rollout(env, null, { seed: seed, baseline: true, deterministic: true, collect: false }));
       else out.push(R.rollout(env, w, { seed: seed, deterministic: true, collect: false }));
     }
@@ -979,7 +981,7 @@
     if (ck.weights.length !== R.NPARAM) throw new Error('模型权重维度不符（需要 ' + R.NPARAM + ' 个参数）');
     const hyper = Object.assign({
       episodes: 600, bcEpisodes: 40, batch: 16, evalEvery: 100, evalN: 10,
-      lr: 0.0003, entropy: 0.01, gamma: 0.99, seed: 42
+      lr: 0.0003, entropy: 0.01, explore: 0.3, gamma: 0.99, seed: 42
     }, ck.hyper || {});
     if (ck.cfg.seed !== undefined && ck.hyper === undefined) hyper.seed = Number(ck.cfg.seed) || 42;
     const state = newTrainState(JSON.parse(JSON.stringify(ck.cfg)), hyper);
@@ -1067,7 +1069,8 @@
       evalEvery: intv('tEvalEvery', '评估间隔', 1, 100000),
       evalN: intv('tEvalN', '评估局数', 1, 100),
       lr: numv('tLR', '学习率', 0.000001, 1),
-      entropy: numv('tEnt', '熵系数', 0, 1)
+      entropy: numv('tEnt', '熵系数', 0, 1),
+      explore: numv('tExplore', '每局探索率', 0, 1)
     };
   }
   function fillTrainForm(hyper) {
@@ -1078,6 +1081,7 @@
     $('tEvalN').value = hyper.evalN || 10;
     $('tLR').value = hyper.lr || 0.0003;
     $('tEnt').value = hyper.entropy !== undefined ? hyper.entropy : 0.01;
+    $('tExplore').value = hyper.explore !== undefined ? hyper.explore : 0.3;
   }
   function updateTrainButtons() {
     const st = TR.state;
@@ -1108,6 +1112,9 @@
         threadsText(state) + ' · 用时 ' + sec.toFixed(2) + ' s · ' + sp + ' 局/秒';
       if (state.lastBatch) {
         text += ' · 近批奖励 ' + state.lastBatch.reward.toFixed(2) + ' · 胜率 ' + (state.lastBatch.win * 100).toFixed(0) + '%';
+        if (state.lastBatch.distinct !== undefined) {
+          text += ' · 手法 ' + state.lastBatch.distinct + '/' + state.lastBatch.total + ' 种';
+        }
       }
     }
     const prefix = state.paused ? '已暂停 · ' : (state.phase === 'done' ? '训练完成 · ' : (state.phase === 'stopped' ? '已停止 · ' : ''));
@@ -1176,6 +1183,7 @@
     const H = state.hyper;
     const totalBc = H.bcEpisodes || 0;
     if (totalBc <= 0) { state.bcPct = 1; return; }
+    const bcEps = H.explore !== undefined ? Number(H.explore) || 0 : 0.3;
     const samples = [];
     const chunk = 8;
     for (let i = 0; i < totalBc; i += chunk) {
@@ -1185,7 +1193,7 @@
       for (let k = i; k < Math.min(totalBc, i + chunk); k++) seeds.push(H.seed + 1000 + k);
       state.bcPct = 0.3 * (Math.min(totalBc, i + chunk) / totalBc);
       renderTrainProgress(state, 'BC 预热采样 ' + Math.min(totalBc, i + chunk) + '/' + totalBc);
-      const eps = await TR.pool.runJob(null, state.cfg, seeds, 'bc');
+      const eps = await TR.pool.runJob(null, state.cfg, seeds, 'bc', { epsilon: bcEps });
       for (const ep of eps) for (const stp of (ep.traj || [])) samples.push(stp);
     }
     const n = samples.length;
@@ -1244,8 +1252,9 @@
     grad.fill(0);
     const advW = 1 / (T * (std + 1e-6));
     const entW = state.hyper.entropy / T;
+    const explore = state.hyper.explore !== undefined ? Number(state.hyper.explore) || 0 : 0.3;
     for (const it of items) {
-      R.addPolicyGrad(state.weights, grad, it.o, it.m, it.a, (it.adv - mean) * advW, entW, state.scratch);
+      R.addPolicyGrad(state.weights, grad, it.o, it.m, it.a, (it.adv - mean) * advW, entW, state.scratch, explore);
     }
     R.adamStep(state.weights, grad, state.adam, state.hyper.lr, 1.0);
   }
@@ -1283,14 +1292,17 @@
         for (let k = 0; k < batch; k++) seeds.push(state.hyper.seed + 100000 + state.episodesDone + k);
         state.threads = TR.pool ? TR.pool.alive().length : 0;
         renderTrainProgress(state, '采样中');
-        const eps = await TR.pool.runJob(state.weights, state.cfg, seeds, 'rl');
+        const eps = await TR.pool.runJob(state.weights, state.cfg, seeds, 'rl', { epsilon: state.hyper.explore });
         if (state.stop) break;
         applyPolicyStep(state, eps);
         state.episodesDone += batch;
+        const sigs = new Set(eps.map(e => (e.traj || []).map(t => t.a).join('')));
         state.lastBatch = {
           reward: eps.reduce((a, e) => a + e.reward, 0) / eps.length,
           win: eps.reduce((a, e) => a + e.win, 0) / eps.length,
-          cycles: eps.reduce((a, e) => a + e.cycles, 0) / eps.length
+          cycles: eps.reduce((a, e) => a + e.cycles, 0) / eps.length,
+          distinct: sigs.size,
+          total: eps.length
         };
         if (state.episodesDone >= state.nextEval || state.episodesDone >= state.hyper.episodes) {
           state.nextEval = state.episodesDone + (state.hyper.evalEvery || 100);
@@ -1377,6 +1389,7 @@
         H.evalN = h.evalN;
         H.lr = h.lr;
         H.entropy = h.entropy;
+        H.explore = h.explore;
       } else {
         H.bcEpisodes = h.bcEpisodes;
         H.batch = h.batch;
@@ -1384,6 +1397,7 @@
         H.evalN = h.evalN;
         H.lr = h.lr;
         H.entropy = h.entropy;
+        H.explore = h.explore;
       }
     };
     try { applyForm(); ensurePool(); }

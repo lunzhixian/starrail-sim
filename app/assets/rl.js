@@ -291,7 +291,17 @@
     return 0;
   }
 
-  function selectAction(w, obs, maskBits, deterministic, rng) {
+  function selectAction(w, obs, maskBits, deterministic, rng, epsilon) {
+    // 训练探索：以 epsilon 概率无视当前策略，在合法动作里随机变招
+    if (!deterministic && epsilon > 0) {
+      var r0 = rng ? rng() : Math.random();
+      if (r0 < epsilon) {
+        var legal = [];
+        for (var q = 0; q < 3; q++) if (maskBits & (1 << q)) legal.push(q);
+        var pick = legal.length ? legal[Math.floor((rng ? rng() : Math.random()) * legal.length)] : 0;
+        return { a: pick, cache: null };
+      }
+    }
     var cache = forward(w, obs, maskBits);
     var p = cache.p;
     var a;
@@ -369,20 +379,30 @@
 
   // REINFORCE：-adv * logp - entCoef * entropy 的梯度
   // advWeight = adv / T，entWeight = entropy_coef / T（T 为批内总决策步数）
-  function addPolicyGrad(w, grad, obs, maskBits, a, advWeight, entWeight, scratch) {
+  // epsilon > 0 时对 ε-greedy 行为策略求梯度：等价于对 [(1-ε)π + ε·均匀] 求 score，
+  // 随机探索动作按 (1-ε)π(a) / [(1-ε)π(a) + ε/L] 缩放，避免探索样本干扰策略梯度。
+  function addPolicyGrad(w, grad, obs, maskBits, a, advWeight, entWeight, scratch, epsilon) {
     var cache = forward(w, obs, maskBits);
     var p = cache.p;
     var H = 0;
     for (var k = 0; k < 3; k++) {
       if (p[k] > 0) H -= p[k] * Math.log(p[k]);
     }
+    var selfScale = 1;
+    if (epsilon > 0) {
+      var nLegal = 0;
+      for (var q = 0; q < 3; q++) if (maskBits & (1 << q)) nLegal++;
+      var pe = (1 - epsilon) * p[a] + epsilon / Math.max(1, nLegal);
+      if (pe > 1e-12) selfScale = (1 - epsilon) * p[a] / pe;
+      else selfScale = 0;
+    }
     var dZ = [0, 0, 0];
     for (k = 0; k < 3; k++) {
       if (!(maskBits & (1 << k))) continue;
       var pk = p[k];
-      if (pk <= 0) continue;
-      var g = advWeight * (pk - (k === a ? 1 : 0));
-      if (entWeight) g += entWeight * pk * (Math.log(pk) + H);
+      if (pk <= 0 && k !== a) continue;
+      var g = advWeight * selfScale * (pk - (k === a ? 1 : 0));
+      if (entWeight && pk > 0) g += entWeight * pk * (Math.log(pk) + H);
       dZ[k] = g;
     }
     backward(w, grad, cache, obs, dZ, scratch);
@@ -418,6 +438,8 @@
     var seed = opt.seed !== undefined ? opt.seed : 42;
     var deterministic = !!opt.deterministic;
     var baseline = !!opt.baseline;
+    var coverage = !!opt.coverage;     // BC 覆盖探索：执行随机变招，但标签仍是基线动作
+    var epsilon = Number(opt.epsilon) || 0;
     var collect = opt.collect !== false;
     var rng = mulberry32((seed ^ 0x2c1b3c6d) >>> 0);
     var obs = env.reset(seed);
@@ -428,12 +450,23 @@
     while (!done && steps < 400) {
       steps += 1;
       var maskBits = env.maskBits();
-      var a;
-      if (baseline) a = env.baselineAction();
-      else a = selectAction(w, obs, maskBits, deterministic, rng).a;
+      var a, label;
+      if (baseline) {
+        label = env.baselineAction();
+        a = label;
+        // BC 预热时按探索率随机换手法，让 40 局覆盖不同战斗状态，而不是 40 份相同轨迹
+        if (coverage && epsilon > 0 && rng() < epsilon) {
+          var legal = [];
+          for (var q = 0; q < 3; q++) if (maskBits & (1 << q)) legal.push(q);
+          if (legal.length > 1) a = legal[Math.floor(rng() * legal.length)];
+        }
+      } else {
+        a = selectAction(w, obs, maskBits, deterministic, rng, epsilon).a;
+        label = a;
+      }
       var r = env.step(a);
       totalReward += r.reward;
-      if (collect) traj.push({ o: obs, m: maskBits, a: a, r: r.reward });
+      if (collect) traj.push({ o: obs, m: maskBits, a: label, r: r.reward });
       obs = r.obs;
       done = r.done;
     }

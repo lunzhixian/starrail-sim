@@ -21,7 +21,7 @@ var dataJS string
 //go:embed app/assets/engine.js
 var engineJS string
 
-const appVersion = "1.2.2"
+const appVersion = "1.2.3"
 
 // JS 引导层：把命令行参数组装成与 Python 版 sim.py 一致的模拟配置，并复用引擎的
 // makeAlly / makeEnemy / Battle / renderReport。

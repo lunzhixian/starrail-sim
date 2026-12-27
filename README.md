@@ -14,13 +14,13 @@
 - **数据核实**：96 名角色白板与行迹按 BWIKI 核对；92 名角色的默认遗器配装与毕业面板按法拉拉攻略核实，4 名未收录角色使用默认配装；4.8 联动新角色艾莲 / 耀嘉音已补齐
 - **多端一致**：APK / 网页 / Windows exe / Linux 二进制共用同一份 JS 引擎与数据，Python 版 `sim.py` 与之一致（已做 96 角色 + 随机阵容回归）
 - **并行批量**：命令行 `--repeat N` / `--batch FILE` 配合 `--jobs N` 并行跑多场（Python 多进程、单文件版多 goroutine + 多 goja Runtime）；App / 网页的「批量多线程」页用 Web Worker 线程池并行，适合蒙特卡洛、多配装 / 多阵容扫描
-- **强化学习环境**：`gym_env.py` 提供 Gymnasium 风格接口（每步 = 一名角色的一次行动决策），`train.py` 支持行为克隆 + REINFORCE 微调
-- **训练策略（App / 网页）**：内置「训练策略」页，纯 JS 实现 40→64→64→3 策略网络与 BC + REINFORCE 训练；多 Web Worker 并行采样；支持暂停 / 继续 / 停止、草稿自动保存、模型保存到本机存储、断点续训、评估对比（基线 vs 策略）、策略战报与 JSON 导入导出
+- **强化学习环境**：`gym_env.py` 提供 Gymnasium 风格接口（每步 = 一名角色的一次行动决策），`train.py` 支持行为克隆 + REINFORCE 微调；默认以 `--explore 0.3` 做 ε 探索，每局随机变招后再更新策略
+- **训练策略（App / 网页）**：内置「训练策略」页，纯 JS 实现 40→64→64→3 策略网络与 BC + REINFORCE 训练；每局按「探索率」随机换手法（BC 预热带覆盖探索，RL 用 ε-greedy 采样并对 ε 平滑策略求梯度），评估与策略战报使用确定性策略；多 Web Worker 并行采样；支持暂停 / 继续 / 停止、草稿自动保存、模型保存到本机存储、断点续训、评估对比（基线 vs 策略）、策略战报与 JSON 导入导出
 - **自定义数据**：任何角色、技能、敌人、遗器字段都可通过 JSON 覆盖，示例见 `custom_example.json`
 
 ## 快速开始
 
-### Android APK（v1.2.2）
+### Android APK（v1.2.3）
 
 下载 [`dist/starrail-sim.apk`](dist/starrail-sim.apk)（或到 [Releases](https://github.com/lunzhixian/starrail-sim/releases) 下载）并安装：Android 7.0+（minSdk 24，targetSdk 34），约 137 KB，完全离线，无网络权限。
 
@@ -128,9 +128,9 @@ python3 sim.py --batch batch_example.jsonl --json > out.json
 
 用「配队设置」当前的队伍、敌人与模拟参数作为训练场景，在「训练策略」页直接训练策略网络（与 Python 版同构的 40→64→64→3 MLP）：
 
-1. 设置训练局数（默认 600）、BC 预热局数（默认 40）、批大小（16）、评估间隔 / 评估局数、线程数（留空按 `hardwareConcurrency` 自动取 1–4）与学习率 / 熵系数。
-2. 点「开始训练」：先用内置启发式做行为克隆（40 局 × 12 epoch），再按批跑 REINFORCE（奖励与 `gym_env.py` 一致：伤害引导 + 击破 + 时间成本 + 通关/速度奖励）。
-3. 训练中可 **暂停 / 继续 / 停止**：暂停会把进度自动存为草稿（重新打开页面可看到「继续训练」入口）；停止保留当前权重与进度，可再次点「继续」。
+1. 设置训练局数（默认 600）、BC 预热局数（默认 40）、批大小（16）、评估间隔 / 评估局数、线程数（留空按 `hardwareConcurrency` 自动取 1–4）与学习率 / 熵系数 / 每局探索率（默认 0.3）。
+2. 点「开始训练」：先用内置启发式做行为克隆（40 局 × 12 epoch，采样时按探索率随机变招以覆盖不同状态、标签仍是基线动作），再按批跑 REINFORCE（奖励与 `gym_env.py` 一致：伤害引导 + 击破 + 时间成本 + 通关/速度奖励）。RL 采样每局都按策略分布随机出招，并以探索率随机变招（ε-greedy）；策略梯度按 ε 平滑后的行为策略计算，避免探索样本把策略带偏。进度条会显示「近批手法 X/Y 种」，用于确认每局打法确有差异。
+3. 训练中可 **暂停 / 继续 / 停止**：暂停会把进度自动存为草稿（重新打开页面可看到「继续训练」入口）；停止保留当前权重与进度，可再次点「继续」。继续训练时可调整探索率等超参，旧模型没有探索率字段时默认按 0.3 处理。
 4. 点「保存当前模型」把权重、Adam 状态、进度、场景配置与评估历史存到本机存储（localStorage）；模型列表可一键「继续训练」（可改训练局数后接着练）、「评估」（基线 vs 策略，确定性）、「策略战报」（用策略打一局并输出完整战报）、「导出 / 导入 JSON」与删除。
 5. 训练完成后会自动保存为模型并清除草稿；从已有模型续训完成的会覆盖原模型。
 
@@ -152,7 +152,7 @@ python3 train.py --eval-only --policy policy.pt --show-battle
 python3 sim.py "流萤, 忘归人, 阮·梅, 灵砂" --policy policy.pt
 ```
 
-`policy.pt` 为预训练好的策略权重示例；`--policy` 仅 Python 版支持（单文件命令行版不支持加载策略，App / 网页端训练的是 JS 版策略模型）。
+`--explore`（默认 0.3）控制训练时每步随机变招的概率：BC 预热按探索率执行随机合法动作但监督标签保持基线动作，RL 阶段按 ε-greedy 采样；评估时固定为确定性策略。`policy.pt` 为预训练好的策略权重示例；`--policy` 仅 Python 版支持（单文件命令行版不支持加载策略，App / 网页端训练的是 JS 版策略模型）。
 
 ## 数据与精确度
 
@@ -189,7 +189,7 @@ starrail_sim/
 │   ├── src/.../MainActivity.java
 │   └── assets/            # 离线 Web 前端（index.html / app.js / engine.js / data.js / worker.js / rl.js / train_worker.js）
 └── dist/
-    ├── starrail-sim.apk             # 已签名安装包（v1.2.2）
+    ├── starrail-sim.apk             # 已签名安装包（v1.2.3）
     ├── starrail-sim-windows-x64.exe # Windows 单文件命令行版
     └── starrail-sim-linux-x64       # Linux 单文件命令行版
 ```
@@ -213,6 +213,6 @@ CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o d
 - Windows exe 由 `GOOS=windows` 交叉编译并校验为 PE32+ 可执行文件，内嵌数据完整；尚未在真实 Windows 环境运行验证。
 - 除 7 名技能核实角色外，其余技能数值为估算；遗器有 43 套为折算近似，不代表游戏内真实结算。
 - 模拟为确定性近似（默认不掷暴击）；`--roll-crit` 使用与 JS 引擎相同的 mulberry32 随机序列（Python 版 `Mulberry32`），同一 `--seed` 下两版结果逐位一致。
-- 策略训练：App / 网页端与 Python 版使用同构网络与相同超参（BC 12 epoch、batch 128、Adam 3e-4、REINFORCE 优势标准化、熵系数 0.01）；RL 采样序列（Python 为 torch 随机、JS 为 mulberry32）与权重初始化不同，两端的训练轨迹不逐位一致，但评估口径（确定性策略、种子从 9000 起）一致。
+- 策略训练：App / 网页端与 Python 版使用同构网络与相同超参（BC 12 epoch、batch 128、Adam 3e-4、REINFORCE 优势标准化、熵系数 0.01、探索率 0.3）；RL 采样序列（Python 为 numpy RNG、JS 为 mulberry32）与权重初始化不同，两端的训练轨迹不逐位一致，但评估口径（确定性策略、种子从 9000 起）一致。训练采样每局都会随机变招：App 进度条显示「近批手法 X/Y 种」，实测 16 局批内 16 种；BC 覆盖探索后 16 局同样 16 种（改造前 BC 40 局全是同一条基线轨迹）。
 - 双引擎回归：96 名角色单人 + 40 组随机 4 人阵容（含星魂 / 光锥 / 遗器覆盖 / 多敌人）在 Python 与 JS 引擎下 `total_damage`、`result`、`cycles` 完全一致。
 - 未覆盖游戏内全部隐藏机制、命途效果与随机变量；结果仅供娱乐与研究参考。
